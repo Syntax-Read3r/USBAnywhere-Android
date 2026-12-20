@@ -22,7 +22,9 @@ jobs:
           java-version: '21'
       - name: Prepare Android tools
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;36.0.0" "cmake;3.22.1" "ndk;28.2.13676358"
+          ls "$ANDROID_HOME/platforms"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list | grep -E 'platforms;android-3[67]|build-tools;3[67]\.' || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
           chmod +x gradlew
       - name: Test, lint and assemble the isolated preview
         run: ./gradlew -PpairingPreview=true test lintDebug assembleRelease --no-daemon --console=plain
