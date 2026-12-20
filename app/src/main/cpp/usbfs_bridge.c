@@ -3,6 +3,9 @@
 #include <fcntl.h>
 #include <jni.h>
 #include <linux/usbdevice_fs.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <sys/socket.h>
 #include <poll.h>
 #include <pthread.h>
 #include <stdint.h>
@@ -741,7 +744,19 @@ static void JNICALL nativeDestroySession(JNIEnv *env, jclass clazz, jlong handle
     free(session);
 }
 
+// Let a live but idle USB key wait indefinitely. Only missing TCP acknowledgements
+// should release a stale lease when Wi-Fi disappears without an Android callback.
+static jboolean nativeSetKeepAlive(JNIEnv *env, jobject self, jint fd) {
+    (void)env;
+    (void)self;
+    const int idle = 60, interval = 10, count = 4;
+    return setsockopt(fd, IPPROTO_TCP, TCP_KEEPIDLE, &idle, sizeof(idle)) == 0 &&
+           setsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, &interval, sizeof(interval)) == 0 &&
+           setsockopt(fd, IPPROTO_TCP, TCP_KEEPCNT, &count, sizeof(count)) == 0;
+}
+
 static const JNINativeMethod kMethods[] = {
+    {"nativeSetKeepAlive", "(I)Z", (void *)nativeSetKeepAlive},
     {"nativeCreateSession", "(I)J", (void *)nativeCreateSession},
     {"nativeClearHalt", "(II)I", (void *)nativeClearHalt},
     {"nativeSubmitBulkOrInt", "(JIIZZII[B)I", (void *)nativeSubmitBulkOrInt},

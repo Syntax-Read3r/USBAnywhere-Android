@@ -111,8 +111,14 @@
     <string name="settings_section_esports">E-SPORT I NISKIE OPÓŹNIENIA</string>
     <string name="settings_esports_title">E-sport 8000 Hz / ultraniskie opóźnienie</string>
     <string name="settings_esports_subtitle">TCP_NODELAY, bufory pierścieniowe 64 KB i bezpośrednie wysyłanie URB (omija grupowanie timera systemowego 1 ms)</string>
-    <string name="settings_wakelock_title">WakeLock i wydajne Wi-Fi</string>
-    <string name="settings_wakelock_subtitle">Zapobiega usypianiu Wi-Fi przez system i spadkom taktowania CPU w tle podczas gry</string>
+    <string name="settings_wakelock_title">Nie wygaszaj ekranu</string>
+    <string name="settings_wakelock_subtitle">Tylko gdy aplikacja jest widoczna.</string>
+    <string name="background_title">Dłuższe udostępnianie w tle</string>
+    <string name="background_help">Zezwól na użycie baterii w tle i powiadomienia o stanie z opcją zatrzymania. Zwiększa zużycie energii. Uruchom serwer przed wyjściem.</string>
+    <string name="background_battery">Optymalizacja baterii</string>
+    <string name="background_app">Informacje o aplikacji</string>
+    <string name="background_notify">Włącz powiadomienia</string>
+    <string name="background_stop">Zatrzymaj udostępnianie</string>
     <string name="settings_oled_title">Przyciemnianie OLED (ochrona przed wypaleniem)</string>
     <string name="settings_oled_subtitle">Przyciemnia ekran, utrzymując serwer USB/IP aktywny podczas długich sesji bez ekranu</string>
     <string name="settings_section_startup">URUCHAMIANIE I INTEGRACJA Z SYSTEMEM (OPCJONALNE I NIEINWAZYJNE)</string>

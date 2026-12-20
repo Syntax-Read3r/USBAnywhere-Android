@@ -111,8 +111,14 @@
     <string name="settings_section_esports">ESPOR &amp; DÜŞÜK GECİKME AYARI</string>
     <string name="settings_esports_title">Esports 8000 Hz / Ultra Düşük Gecikme</string>
     <string name="settings_esports_subtitle">TCP_NODELAY, 64KB Halka Tamponlar &amp; Doğrudan URB gönderimi (1ms OS zamanlayıcı gruplamasını atlar)</string>
-    <string name="settings_wakelock_title">WakeLock &amp; Yüksek Performanslı Wi-Fi</string>
-    <string name="settings_wakelock_subtitle">Oyun sırasında OS Wi-Fi uyku kısıtlamasını ve arka plan CPU saat düşüşlerini önler</string>
+    <string name="settings_wakelock_title">Ekranı açık tut</string>
+    <string name="settings_wakelock_subtitle">Yalnızca uygulama görünürken geçerlidir.</string>
+    <string name="background_title">Uzun süreli arka plan paylaşımı</string>
+    <string name="background_help">Arka planda pil kullanımına, durum ve durdurma bildirimlerine izin verin. Pil tüketimi artar. Çıkmadan önce sunucuyu başlatın.</string>
+    <string name="background_battery">Pil optimizasyonu</string>
+    <string name="background_app">Uygulama bilgisi</string>
+    <string name="background_notify">Bildirimleri etkinleştir</string>
+    <string name="background_stop">Paylaşımı durdur</string>
     <string name="settings_oled_title">OLED Karartma Modu (Ekran Yanığı Önleme)</string>
     <string name="settings_oled_subtitle">Uzun başsız oturumlar için USB/IP sunucusunu uyanık tutarken ekran parlaklığını azaltır</string>
     <string name="settings_section_startup">BAŞLANGIÇ &amp; SİSTEM ENTEGRASYONU (İSTEĞE BAĞLI &amp; MÜDAHALESİZ)</string>

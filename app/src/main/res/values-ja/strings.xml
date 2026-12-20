@@ -111,8 +111,14 @@
     <string name="settings_section_esports">ESPORTS &amp; 低遅延チューニング</string>
     <string name="settings_esports_title">Esports 8000 Hz / 超低遅延</string>
     <string name="settings_esports_subtitle">TCP_NODELAY、64KBリングバッファ、ダイレクトURBディスパッチ（1ms OSタイマーバッチングをバイパス）</string>
-    <string name="settings_wakelock_title">WakeLock &amp; 高性能 Wi-Fi</string>
-    <string name="settings_wakelock_subtitle">ゲームプレイ中のOSによるWi-FiスリープスロットリングとバックグラウンドCPUクロック低下を防止します</string>
+    <string name="settings_wakelock_title">画面を常時点灯</string>
+    <string name="settings_wakelock_subtitle">アプリの表示中のみ有効です。</string>
+    <string name="background_title">バックグラウンド共有を延長</string>
+    <string name="background_help">バックグラウンドでの電池使用と、状態表示・停止用の通知を許可してください。電池消費が増えます。アプリを離れる前にサーバーを起動してください。</string>
+    <string name="background_battery">電池の最適化</string>
+    <string name="background_app">アプリ情報</string>
+    <string name="background_notify">通知を有効にする</string>
+    <string name="background_stop">共有を停止</string>
     <string name="settings_oled_title">OLED ディムモード（焼き付き防止）</string>
     <string name="settings_oled_subtitle">長時間のヘッドレスセッションでUSB/IPサーバーを維持したまま画面輝度を下げます</string>
     <string name="settings_section_startup">起動 &amp; システム統合（任意・非侵入）</string>

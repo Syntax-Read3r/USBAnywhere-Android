@@ -111,8 +111,14 @@
     <string name="settings_section_esports">ESPORTS Y AJUSTE DE BAJA LATENCIA</string>
     <string name="settings_esports_title">Esports 8000 Hz / Latencia ultrabaja</string>
     <string name="settings_esports_subtitle">TCP_NODELAY, búferes en anillo de 64 KB y envío directo de URB (evita la agrupación de temporizadores del SO de 1 ms)</string>
-    <string name="settings_wakelock_title">WakeLock y Wi-Fi de alto rendimiento</string>
-    <string name="settings_wakelock_subtitle">Evita la limitación del sueño Wi-Fi del SO y las caídas de frecuencia de la CPU en segundo plano durante el juego</string>
+    <string name="settings_wakelock_title">Mantener la pantalla encendida</string>
+    <string name="settings_wakelock_subtitle">Solo mientras la aplicación esté visible.</string>
+    <string name="background_title">Uso compartido prolongado en segundo plano</string>
+    <string name="background_help">Permite el uso de batería en segundo plano y las notificaciones para ver el estado y detener el servicio. Consume más energía. Inicia el servidor antes de salir.</string>
+    <string name="background_battery">Optimización de batería</string>
+    <string name="background_app">Información de la aplicación</string>
+    <string name="background_notify">Activar notificaciones</string>
+    <string name="background_stop">Dejar de compartir</string>
     <string name="settings_oled_title">Modo atenuación OLED (protección contra quemado)</string>
     <string name="settings_oled_subtitle">Reduce el brillo de la pantalla manteniendo el servidor USB/IP activo para sesiones headless prolongadas</string>
     <string name="settings_section_startup">INICIO E INTEGRACIÓN DEL SISTEMA (OPCIONAL Y NO INTRUSIVA)</string>

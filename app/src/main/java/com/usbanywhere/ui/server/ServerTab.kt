@@ -144,6 +144,10 @@ fun ServerTab(viewModel: ServerViewModel) {
             stats.lastError?.let { Text(it, color = AccentError) }
         }
 
+        if (policy.secure && viewModel.pairing.supported) {
+            item { BackgroundSharingCard() }
+        }
+
         // Section Title: Connected OTG Devices
         item {
             Row(

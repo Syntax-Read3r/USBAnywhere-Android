@@ -111,8 +111,14 @@
     <string name="settings_section_esports">e스포츠 &amp; 저지연 튜닝</string>
     <string name="settings_esports_title">e스포츠 8000 Hz / 초저지연</string>
     <string name="settings_esports_subtitle">TCP_NODELAY, 64KB 링 버퍼 &amp; 직접 URB 디스패치 (1ms OS 타이머 배칭 우회)</string>
-    <string name="settings_wakelock_title">WakeLock &amp; 고성능 Wi-Fi</string>
-    <string name="settings_wakelock_subtitle">게임 중 OS Wi-Fi 절전 스로틀링과 백그라운드 CPU 클럭 하락 방지</string>
+    <string name="settings_wakelock_title">화면 켜짐 유지</string>
+    <string name="settings_wakelock_subtitle">앱이 표시될 때만 적용됩니다.</string>
+    <string name="background_title">백그라운드 공유 연장</string>
+    <string name="background_help">백그라운드 배터리 사용과 상태 확인 및 중지용 알림을 허용하세요. 배터리 소모가 늘어납니다. 앱을 나가기 전에 서버를 시작하세요.</string>
+    <string name="background_battery">배터리 최적화</string>
+    <string name="background_app">앱 정보</string>
+    <string name="background_notify">알림 허용</string>
+    <string name="background_stop">공유 중지</string>
     <string name="settings_oled_title">OLED 딤 모드 (번인 보호)</string>
     <string name="settings_oled_subtitle">긴 헤드리스 세션 동안 USB/IP 서버를 유지하며 화면 밝기 감소</string>
     <string name="settings_section_startup">시작 및 시스템 통합 (선택 사항 및 비침입형)</string>

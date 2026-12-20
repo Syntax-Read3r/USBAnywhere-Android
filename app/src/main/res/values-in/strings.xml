@@ -111,8 +111,14 @@
     <string name="settings_section_esports">ESPORTS &amp; PENYETELAN LATENSI RENDAH</string>
     <string name="settings_esports_title">Esports 8000 Hz / Latensi Ultra Rendah</string>
     <string name="settings_esports_subtitle">TCP_NODELAY, Buffer Ring 64KB &amp; Pengiriman URB Langsung (melewati pengelompokan timer OS 1ms)</string>
-    <string name="settings_wakelock_title">WakeLock &amp; Wi-Fi Performa Tinggi</string>
-    <string name="settings_wakelock_subtitle">Mencegah pembatasan tidur Wi-Fi OS dan penurunan clock CPU latar belakang saat bermain</string>
+    <string name="settings_wakelock_title">Biarkan layar menyala</string>
+    <string name="settings_wakelock_subtitle">Hanya saat aplikasi terlihat.</string>
+    <string name="background_title">Perpanjang berbagi di latar belakang</string>
+    <string name="background_help">Izinkan penggunaan baterai di latar belakang dan notifikasi untuk melihat status serta menghentikan berbagi. Baterai lebih cepat habis. Mulai server sebelum keluar.</string>
+    <string name="background_battery">Pengoptimalan baterai</string>
+    <string name="background_app">Info aplikasi</string>
+    <string name="background_notify">Aktifkan notifikasi</string>
+    <string name="background_stop">Berhenti berbagi</string>
     <string name="settings_oled_title">Mode Redup OLED (Perlindungan Burn-in)</string>
     <string name="settings_oled_subtitle">Meredupkan kecerahan layar sambil menjaga server USB/IP tetap aktif untuk sesi headless panjang</string>
     <string name="settings_section_startup">STARTUP &amp; INTEGRASI SISTEM (OPSIONAL &amp; NON-INTRUSIF)</string>

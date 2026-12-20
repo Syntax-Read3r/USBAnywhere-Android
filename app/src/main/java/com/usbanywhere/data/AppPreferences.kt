@@ -1,6 +1,7 @@
 package com.usbanywhere.data
 
 import android.app.Application
+import androidx.core.content.edit
 import android.content.ComponentName
 import android.content.Context
 import android.content.SharedPreferences
@@ -42,6 +43,7 @@ object AppPreferences {
     const val KEY_AUTOSTART_ON_USB = "pref_autostart_on_usb"
     const val KEY_ESPORTS_8000HZ = "pref_esports_8000hz"
     const val KEY_KEEP_AWAKE = "pref_keep_awake"
+    private const val KEY_BACKGROUND_SHARING = "secure_background_sharing"
     const val KEY_KIOSK_MODE = "pref_kiosk_mode"
     const val KEY_SERVER_PORT = "pref_server_port"
     const val KEY_SUNSHINE_PORT = "pref_sunshine_port"
@@ -95,6 +97,13 @@ object AppPreferences {
 
     fun isKeepAwake(context: Context): Boolean {
         return getPrefs(context).getBoolean(KEY_KEEP_AWAKE, DEFAULT_KEEP_AWAKE)
+    }
+
+    internal fun backgroundSharing(context: Context) =
+        getPrefs(context).getBoolean(KEY_BACKGROUND_SHARING, false)
+
+    internal fun setBackgroundSharing(context: Context, enabled: Boolean) {
+        getPrefs(context).edit { putBoolean(KEY_BACKGROUND_SHARING, enabled) }
     }
 
     fun setKeepAwake(context: Context, enabled: Boolean) {

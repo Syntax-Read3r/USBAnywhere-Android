@@ -41,6 +41,7 @@ internal class SecureUsbServer(
     private val pc: String,
     private val trusted: () -> Boolean,
     private val backend: SecureUsbBackend,
+    private val onAuthorizedSocket: (Socket) -> Unit = {},
     private val status: (SecurePhase, Int) -> Unit = { _, _ -> }
 ) : Closeable {
     private val slots = Semaphore(8)
@@ -161,6 +162,8 @@ internal class SecureUsbServer(
                     }
                     lease.use {
                         check(stillAllowed())
+                        onAuthorizedSocket(raw)
+                        check(current())
                         UsbIpPackets.writeRepImport(output, Usb.USBIP_STATUS_OK, it.device)
                         tls.soTimeout = 0 // A touched key can legitimately be idle for hours.
                         connections[raw] = SecurePhase.ATTACHED

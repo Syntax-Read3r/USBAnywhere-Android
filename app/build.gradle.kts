@@ -14,8 +14,8 @@ android {
         manifestPlaceholders["appLabel"] = if (pairingPreview) "USBAnywhere Pairing Preview" else "@string/app_name"
         minSdk = 26
         targetSdk = 36
-        versionCode = if (pairingPreview) 17 else 16
-        versionName = if (pairingPreview) "3.7.0-preview.1" else "3.6.0"
+        versionCode = if (pairingPreview) 18 else 16
+        versionName = if (pairingPreview) "3.7.0-preview.2" else "3.6.0"
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
         }

@@ -20,6 +20,9 @@ object NativeUsbfsBridge {
 
     external fun nativeCreateSession(fd: Int): Long
 
+    /** Borrowed duplicate of an already authenticated TCP connection. */
+    external fun nativeSetKeepAlive(fd: Int): Boolean
+
     external fun nativeClearHalt(fd: Int, endpointAddress: Int): Int
 
     external fun nativeSubmitBulkOrInt(

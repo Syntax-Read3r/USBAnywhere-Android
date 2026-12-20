@@ -28,6 +28,16 @@ Windows compares the listed VID/PID and revision with the IMPORT response before
 
 On suspend Windows closes secure tunnels even when the ordinary auto-detach setting is off. On wake only eligible favorites reconnect. If a connection closes before the first authenticated reply, Windows may stop retries. Check both approvals and re-pair if needed. Use test data for diagnostics. Secure-only clipboard summaries and ZIP exports omit the model, bind address, USB inventory and raw logs.
 
+## Sharing with the screen off
+
+Update the existing **USBAnywhere Pairing Preview** APK in place. Keep your paired phone and Windows profile. In **Server**, enable **Extended background sharing** before connecting, allow notifications and press **Start**. This is separate from the **Keep screen on** display setting, which you can turn off. Enabling the option alone does not start sharing or grant access to USB.
+
+Open **Battery optimization** or **App info** and allow background battery use for the preview if Android restricts it. On vivo, check **Settings → Battery → Background power consumption management** (后台耗电管理). Look for **Allow high background power consumption** (允许后台高耗电). Menu names vary. This can increase battery drain. Do not disable power management for the whole phone.
+
+The ongoing service notification shows the connection state and includes **Stop sharing**. For testing, attach from Windows, press Home, then lock the phone and check again after several minutes. Check the notification when you wake the phone. Record whether sharing stopped, Wi-Fi dropped, or the USB device disappeared. Test a short Wi-Fi interruption separately. Keep the Windows favorite on **Always** for reconnection.
+
+The service renews a timed CPU wake lock while extended sharing runs. New authorized attachments request TCP keepalive probes to release stale claims after a lost connection. Idle keys can wait for touch. These measures cannot override Android Doze, vendor restrictions, USB power loss, force-stop or a revoked permission. Stop the server when finished. No screen-off guarantee has been verified on physical hardware.
+
 ## Stop, recover or roll back
 
 - **Stop** on Server closes sockets, releases USB claims and stops the foreground service. To prevent future automatic starts, disable the boot and USB startup options. Turn off the device switch or choose **Forget USB selection** in Settings to clear device authorization, including when the device is absent. Disable Windows auto-connect if retiring a favorite.

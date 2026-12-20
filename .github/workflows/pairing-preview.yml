@@ -41,18 +41,63 @@ jobs:
           jq -er .cert <<< "$PREVIEW_SIGNER" | base64 -d > "$signer/cert.der"
           unset PREVIEW_SIGNER
           tools="$ANDROID_HOME/build-tools/36.0.0"
-          apk=USBAnywhere-Android-3.7.0-preview.1.apk
+          apk=USBAnywhere-Android-3.7.0-preview.2.apk
           "$tools/apksigner" sign --key "$signer/key.der" --cert "$signer/cert.der" --out "$apk" app/build/outputs/apk/release/app-release-unsigned.apk
           "$tools/apksigner" verify --verbose "$apk"
           "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
-          grep -F "package: name='com.usbanywhere.preview' versionCode='17' versionName='3.7.0-preview.1'" "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='com.usbanywhere.preview' versionCode='18' versionName='3.7.0-preview.2'" "$RUNNER_TEMP/badging.txt"
           grep -F "launchable-activity: name='com.usbanywhere.MainActivity'" "$RUNNER_TEMP/badging.txt"
           sha256sum "$apk" | tee SHA256SUMS.txt
+      - name: Check update compatibility with the public preview
+        run: |
+          set -euo pipefail
+          previous="$RUNNER_TEMP/previous.apk"
+          curl -fsSL --retry 3 -o "$previous" https://github.com/Syntax-Read3r/USBAnywhere-Android/releases/download/pairing-v1-preview.1/USBAnywhere-Android-3.7.0-preview.1.apk
+          echo "dbe8e4e5c36e0526646de19dbba85fc848af479d4c773ef46458757ee1bec023  $previous" | sha256sum -c -
+          signer() {
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$1" | grep '^Signer #1 certificate SHA-256 digest:'
+          }
+          old=$(signer "$previous")
+          new=$(signer USBAnywhere-Android-3.7.0-preview.2.apk)
+          test -n "$old" && test "$old" = "$new"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: android-preview
           path: |
-            USBAnywhere-Android-3.7.0-preview.1.apk
+            USBAnywhere-Android-3.7.0-preview.2.apk
             SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 7
+
+  interop:
+    if: github.repository == 'Syntax-Read3r/USBAnywhere-Android'
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: USBAnywhere-Android
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Syntax-Read3r/USBAnywhere
+          ref: 708f89d48ca9487ea23069ebeb99b09d2477dd4d
+          path: USBAnywhere
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: '9.0.x'
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Test the Android peer with the published Windows client source
+        shell: pwsh
+        run: |
+          Set-Location USBAnywhere-Android
+          .\gradlew.bat testDebugUnitTest --no-daemon --console=plain
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Set-Location ..\USBAnywhere
+          $sdk = dotnet --list-sdks | Where-Object { $_ -match '^9\.0\.\d+ ' } | Select-Object -Last 1
+          @{sdk=@{version=$sdk.Split(' ')[0]}} | ConvertTo-Json | Set-Content global.json
+          .\tools\Test-SecurePairing.ps1 -AndroidRepo ..\USBAnywhere-Android

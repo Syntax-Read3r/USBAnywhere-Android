@@ -111,8 +111,14 @@
     <string name="settings_section_esports">电竞与低延迟调优</string>
     <string name="settings_esports_title">电竞 8000 Hz / 超低延迟</string>
     <string name="settings_esports_subtitle">TCP_NODELAY、64KB 环形缓冲区与直接 URB 调度（绕过 1ms 操作系统定时器批处理）</string>
-    <string name="settings_wakelock_title">WakeLock 与高性能 Wi-Fi</string>
-    <string name="settings_wakelock_subtitle">防止操作系统在游戏过程中对 Wi-Fi 休眠限流及后台 CPU 降频</string>
+    <string name="settings_wakelock_title">保持屏幕常亮</string>
+    <string name="settings_wakelock_subtitle">仅在此应用可见时生效。</string>
+    <string name="background_title">持续后台共享</string>
+    <string name="background_help">请允许 USBAnywhere Pairing Preview 在后台运行。在 vivo 手机上，查看“设置 → 电池 → 后台耗电管理”，允许后台高耗电。允许通知可查看状态并停止共享。此模式会增加耗电量。请先启动服务器再离开应用。</string>
+    <string name="background_battery">电池优化</string>
+    <string name="background_app">应用信息</string>
+    <string name="background_notify">允许通知</string>
+    <string name="background_stop">停止共享</string>
     <string name="settings_oled_title">OLED 亮度降低模式（防烧屏）</string>
     <string name="settings_oled_subtitle">降低屏幕亮度，同时保持 USB/IP 服务器在长时间无头会话中保持唤醒</string>
     <string name="settings_section_startup">启动与系统集成（可选且非侵入）</string>

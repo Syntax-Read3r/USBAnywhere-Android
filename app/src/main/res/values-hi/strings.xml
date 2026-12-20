@@ -111,8 +111,14 @@
     <string name="settings_section_esports">ईस्पोर्ट्स और कम-विलंब ट्यूनिंग</string>
     <string name="settings_esports_title">ईस्पोर्ट्स 8000 Hz / अति कम विलंब</string>
     <string name="settings_esports_subtitle">TCP_NODELAY, 64KB रिंग बफ़र और सीधा URB डिस्पैच (1ms OS टाइमर बैचिंग को बायपास करता है)</string>
-    <string name="settings_wakelock_title">WakeLock और हाई-परफ़ॉर्मेंस Wi-Fi</string>
-    <string name="settings_wakelock_subtitle">गेमप्ले के दौरान OS द्वारा Wi-Fi स्लीप थ्रॉटलिंग और बैकग्राउंड CPU क्लॉक गिरावट को रोकता है</string>
+    <string name="settings_wakelock_title">स्क्रीन चालू रखें</string>
+    <string name="settings_wakelock_subtitle">केवल ऐप दिखाई देने पर।</string>
+    <string name="background_title">बैकग्राउंड में लंबे समय तक शेयर करें</string>
+    <string name="background_help">बैकग्राउंड में बैटरी के इस्तेमाल और स्थिति देखने व रोकने के लिए सूचनाओं की अनुमति दें। इससे बैटरी अधिक खर्च होती है। ऐप छोड़ने से पहले सर्वर शुरू करें।</string>
+    <string name="background_battery">बैटरी ऑप्टिमाइज़ेशन</string>
+    <string name="background_app">ऐप की जानकारी</string>
+    <string name="background_notify">सूचनाएँ चालू करें</string>
+    <string name="background_stop">शेयर करना रोकें</string>
     <string name="settings_oled_title">OLED डिम मोड (बर्न-इन सुरक्षा)</string>
     <string name="settings_oled_subtitle">लंबे हेडलेस सत्रों के लिए USB/IP सर्वर को सक्रिय रखते हुए स्क्रीन की चमक कम करता है</string>
     <string name="settings_section_startup">स्टार्टअप और सिस्टम एकीकरण (वैकल्पिक और गैर-हस्तक्षेपी)</string>

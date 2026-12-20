@@ -111,8 +111,14 @@
     <string name="settings_section_esports">ESPORTS وضبط زمن الاستجابة المنخفض</string>
     <string name="settings_esports_title">Esports 8000 Hz / زمن استجابة فائق الانخفاض</string>
     <string name="settings_esports_subtitle">TCP_NODELAY، مخازن حلقة 64KB وإرسال URB مباشر (يتخطى تجميع مؤقت نظام التشغيل 1ms)</string>
-    <string name="settings_wakelock_title">WakeLock وWi-Fi عالي الأداء</string>
-    <string name="settings_wakelock_subtitle">يمنع تقييد نوم Wi-Fi في نظام التشغيل وانخفاض تردد CPU في الخلفية أثناء اللعب</string>
+    <string name="settings_wakelock_title">إبقاء الشاشة مضاءة</string>
+    <string name="settings_wakelock_subtitle">فقط أثناء ظهور التطبيق.</string>
+    <string name="background_title">مشاركة ممتدة في الخلفية</string>
+    <string name="background_help">اسمح باستخدام البطارية في الخلفية والإشعارات لعرض الحالة وإيقاف المشاركة. يزداد استهلاك الطاقة. شغّل الخادم قبل مغادرة التطبيق.</string>
+    <string name="background_battery">تحسين البطارية</string>
+    <string name="background_app">معلومات التطبيق</string>
+    <string name="background_notify">تفعيل الإشعارات</string>
+    <string name="background_stop">إيقاف المشاركة</string>
     <string name="settings_oled_title">وضع تعتيم OLED (حماية من حرق الشاشة)</string>
     <string name="settings_oled_subtitle">يخفض سطوع الشاشة مع إبقاء خادم USB/IP مستيقظًا لجلسات طويلة بدون شاشة</string>
     <string name="settings_section_startup">البدء والتكامل مع النظام (اختياري وغير تدخلي)</string>

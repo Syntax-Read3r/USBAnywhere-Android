@@ -112,8 +112,14 @@
     <string name="settings_section_esports">ESPORTS &amp; LOW-LATENCY TUNING</string>
     <string name="settings_esports_title">Esports 8000 Hz / Ultra Low Latency</string>
     <string name="settings_esports_subtitle">TCP_NODELAY, 64KB Ring Buffers &amp; Direct URB dispatch (bypasses 1ms OS timer batching)</string>
-    <string name="settings_wakelock_title">WakeLock &amp; High-Perf Wi-Fi</string>
-    <string name="settings_wakelock_subtitle">Prevents OS Wi-Fi sleep throttling and background CPU clock drops during gameplay</string>
+    <string name="settings_wakelock_title">Keep screen on</string>
+    <string name="settings_wakelock_subtitle">Applies only while this app is visible.</string>
+    <string name="background_title">Extended background sharing</string>
+    <string name="background_help">Allow background battery use for USBAnywhere Pairing Preview. On vivo, check Battery → Background power consumption management. Allow notifications for status and Stop. This uses more power. Start the server before leaving the app.</string>
+    <string name="background_battery">Battery optimization</string>
+    <string name="background_app">App info</string>
+    <string name="background_notify">Enable notifications</string>
+    <string name="background_stop">Stop sharing</string>
     <string name="settings_oled_title">OLED Dim Mode (Burn-in Protection)</string>
     <string name="settings_oled_subtitle">Dims screen brightness while keeping USB/IP server awake for long headless sessions</string>
     <string name="settings_section_startup">STARTUP &amp; SYSTEM INTEGRATION (OPTIONAL &amp; NON-INTRUSIVE)</string>

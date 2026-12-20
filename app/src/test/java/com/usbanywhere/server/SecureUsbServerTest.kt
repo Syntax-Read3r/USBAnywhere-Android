@@ -106,6 +106,7 @@ class SecureUsbServerTest {
     private val client = pc()
     private val usb = FakeUsb()
     private val approved = AtomicBoolean(true)
+    private val configured = java.util.concurrent.atomic.AtomicInteger()
     private val phases = CopyOnWriteArrayList<SecurePhase>()
     private lateinit var server: SecureUsbServer
     private var port = 0
@@ -113,7 +114,10 @@ class SecureUsbServerTest {
     private fun serve(expected: String = client.pin, test: () -> Unit) = runBlocking {
         val socket = loopback()
         port = socket.localPort
-        server = SecureUsbServer(socket, identity, expected, approved::get, usb) { phase, _ -> phases.add(phase) }
+        server = SecureUsbServer(socket, identity, expected, approved::get, usb, onAuthorizedSocket = {
+            check(it.keepAlive)
+            configured.incrementAndGet()
+        }) { phase, _ -> phases.add(phase) }
         val job = launch(Dispatchers.IO) { server.serve() }
         try {
             test()
@@ -161,6 +165,7 @@ class SecureUsbServerTest {
         connect().use { live ->
             live.attach("1-2")
             connect().use { it.attach("1-2", false) }
+            assertEquals(1, configured.get())
             expectClosed { connect(clientContext(pc(), identity.pin)).use { it.outputStream.write(devlist); it.inputStream.read() } }
             val output = DataOutputStream(live.outputStream)
             val input = DataInputStream(live.inputStream)
@@ -257,6 +262,7 @@ class SecureUsbServerTest {
             expectClosed { it.inputStream.read() }
         }
         eventually { usb.released.get() == 3 }
+        assertEquals(3, configured.get())
     }
 
     @Test fun authorizationIsRecheckedAfterTlsAndBeforeUsb() = serve {

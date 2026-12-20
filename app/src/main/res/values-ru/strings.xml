@@ -111,8 +111,14 @@
     <string name="settings_section_esports">КИБЕРСПОРТ И НАСТРОЙКА НИЗКОЙ ЗАДЕРЖКИ</string>
     <string name="settings_esports_title">Киберспорт 8000 Hz / сверхнизкая задержка</string>
     <string name="settings_esports_subtitle">TCP_NODELAY, кольцевые буферы 64KB и прямая отправка URB (обходит пакетирование таймера ОС 1 ms)</string>
-    <string name="settings_wakelock_title">WakeLock и высокопроизводительный Wi-Fi</string>
-    <string name="settings_wakelock_subtitle">Предотвращает ограничение сна Wi-Fi ОС и снижение частоты CPU в фоне во время игры</string>
+    <string name="settings_wakelock_title">Не выключать экран</string>
+    <string name="settings_wakelock_subtitle">Только пока приложение открыто на экране.</string>
+    <string name="background_title">Длительная работа в фоне</string>
+    <string name="background_help">Разрешите расход батареи в фоне и уведомления для просмотра состояния и остановки. Расход энергии увеличится. Запустите сервер перед сворачиванием.</string>
+    <string name="background_battery">Оптимизация батареи</string>
+    <string name="background_app">О приложении</string>
+    <string name="background_notify">Включить уведомления</string>
+    <string name="background_stop">Остановить доступ</string>
     <string name="settings_oled_title">Режим затемнения OLED (защита от выгорания)</string>
     <string name="settings_oled_subtitle">Снижает яркость экрана, сохраняя сервер USB/IP активным для долгих сеансов без экрана</string>
     <string name="settings_section_startup">ЗАПУСК И СИСТЕМНАЯ ИНТЕГРАЦИЯ (НЕОБЯЗАТЕЛЬНО И НЕВМЕШАТЕЛЬНО)</string>

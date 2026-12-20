@@ -111,8 +111,14 @@
     <string name="settings_section_esports">ESPORTS &amp; LOW-LATENCY-ABSTIMMUNG</string>
     <string name="settings_esports_title">Esports 8000 Hz / Ultra-Low-Latency</string>
     <string name="settings_esports_subtitle">TCP_NODELAY, 64-KB-Ringpuffer &amp; direkte URB-Weiterleitung (umgeht 1-ms-OS-Timer-Batching)</string>
-    <string name="settings_wakelock_title">WakeLock &amp; High-Perf-Wi-Fi</string>
-    <string name="settings_wakelock_subtitle">Verhindert OS-Wi-Fi-Schlaf-Drosselung und Hintergrund-CPU-Taktabsenkungen während des Spielens</string>
+    <string name="settings_wakelock_title">Bildschirm eingeschaltet lassen</string>
+    <string name="settings_wakelock_subtitle">Nur solange die App sichtbar ist.</string>
+    <string name="background_title">Dauerhafte Hintergrundfreigabe</string>
+    <string name="background_help">Hintergrundaktivität und Benachrichtigungen für Status und Stopp erlauben. Der Akkuverbrauch steigt. Server vor dem Wechsel der App starten.</string>
+    <string name="background_battery">Akkuoptimierung</string>
+    <string name="background_app">App-Info</string>
+    <string name="background_notify">Benachrichtigungen erlauben</string>
+    <string name="background_stop">Freigabe beenden</string>
     <string name="settings_oled_title">OLED-Dimmmodus (Burn-in-Schutz)</string>
     <string name="settings_oled_subtitle">Dimmt die Bildschirmhelligkeit und hält den USB/IP-Server für lange Headless-Sitzungen wach</string>
     <string name="settings_section_startup">START &amp; SYSTEMINTEGRATION (OPTIONAL &amp; NICHT INTRUSIV)</string>
