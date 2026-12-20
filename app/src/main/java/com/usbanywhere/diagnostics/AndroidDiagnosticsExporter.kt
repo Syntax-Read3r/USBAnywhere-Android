@@ -38,6 +38,16 @@ data class DiagnosticSnapshot(
 )
 
 object AndroidDiagnosticsExporter {
+    internal fun secureSummary(snapshot: DiagnosticSnapshot) = snapshot.copy(
+        deviceModel = "[withheld]",
+        serverPort = com.usbanywhere.security.TlsSocketFactoryHelper.TLS_PORT,
+        sunshinePort = 0,
+        bindAddress = "[withheld]",
+        usbDevicesSummary = emptyList(),
+        appLogs = emptyList(),
+        logcatLines = emptyList()
+    )
+
 
     fun buildSummaryText(snapshot: DiagnosticSnapshot): String {
         val sb = StringBuilder()

@@ -162,8 +162,17 @@ class SecureUsbServerTest {
             live.attach("1-2")
             connect().use { it.attach("1-2", false) }
             expectClosed { connect(clientContext(pc(), identity.pin)).use { it.outputStream.write(devlist); it.inputStream.read() } }
-            live.outputStream.write(42)
-            assertEquals(42, live.inputStream.read())
+            val output = DataOutputStream(live.outputStream)
+            val input = DataInputStream(live.inputStream)
+            for (seq in listOf(42, 43)) {
+                listOf(Usb.USBIP_CMD_SUBMIT, seq, 0x10002, Usb.USBIP_DIR_IN, 0, 0, 1, 0, 0, 0)
+                    .forEach(output::writeInt)
+                output.write(byteArrayOf(0x80.toByte(), 8, 0, 0, 0, 0, 1, 0))
+                output.flush()
+                val header = IntArray(12) { input.readInt() }
+                assertArrayEquals(intArrayOf(Usb.USBIP_RET_SUBMIT, seq, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0), header)
+                assertEquals(1, input.readUnsignedByte())
+            }
             assertEquals(1, usb.opened.get())
             assertEquals(0, usb.released.get())
         }
@@ -313,6 +322,13 @@ class SecureUsbServerTest {
         assertFalse(UsbSelection.ambiguous(selection, listOf(key, key.copy(serial = "second", attachment = 5))))
         val noSerial = key.copy(serial = "")
         assertNotEquals(noSerial.key(emptyList()), noSerial.copy(attachment = 4).key(emptyList()))
+        for (serial in listOf("", "  ")) {
+            val first = key.copy(serial = serial)
+            val temporary = policy.copy(selected = first.key(listOf(first)))
+            assertNull(Pairing.restore(temporary.encode()).selected)
+            val replug = first.copy(attachment = 11)
+            assertNotEquals(temporary.selected, replug.key(listOf(replug)))
+        }
     }
 
     @Test fun legacyProbesCannotConnectWhenProtected() {

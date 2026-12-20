@@ -30,6 +30,8 @@ object AppPreferences {
 
     internal fun secureRequired(context: Context) = getPrefs(context).getBoolean("secure_only", false)
 
+    // KTX edit returns Unit even in commit mode. The caller must detect a failed write.
+    @android.annotation.SuppressLint("UseKtx")
     internal fun requireSecure(context: Context, enabled: Boolean) {
         // This durable marker must succeed before the secure listener can be enabled.
         check(getPrefs(context).edit().putBoolean("secure_only", enabled).commit())

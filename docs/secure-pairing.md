@@ -20,6 +20,14 @@ Windows app + signed driver  ── mutual TLS 1.3 / TCP 3243 ──▶ Android 
 
 **Paired** means approval is stored. **Connecting** means a TLS handshake is underway. **Verified** indicates a live authenticated connection. Listing is brief and may return to Paired immediately. **Attached** means the device was opened for the verified connection. An open port, a saved favorite or a notification alone proves neither authentication nor attachment.
 
+**Automatic connection requires both approvals and a local USB grant.** Keep the Android server running and leave Windows automatic favorites enabled (`AutoConnectFavorites`, on by default). Choose **Always** for the intended favorite. Starting the Android service on insertion is a separate opt-in. If the server was stopped, open Server and grant permission if needed.
+
+**No unique readable serial** means selection lasts for the current attachment only. Select the device again after unplugging or Android process restart. Duplicate serials can clear a saved selection. Windows cannot use a reused bus number or VID/PID to restore Android authorization.
+
+Windows compares the listed VID/PID and revision with the IMPORT response before passing it to the driver. A mismatch stops attachment. Refresh and check the device on the phone. If a saved favorite lacks the revision or the device firmware changed, remove that favorite and add it again from the verified list. A persistent difference between Android's reported version and USB descriptor requires investigation.
+
+On suspend Windows closes secure tunnels even when the ordinary auto-detach setting is off. On wake only eligible favorites reconnect. If a connection closes before the first authenticated reply, Windows may stop retries. Check both approvals and re-pair if needed. Use test data for diagnostics. Secure-only clipboard summaries and ZIP exports omit the model, bind address, USB inventory and raw logs.
+
 ## Stop, recover or roll back
 
 - **Stop** on Server closes sockets, releases USB claims and stops the foreground service. To prevent future automatic starts, disable the boot and USB startup options. Turn off the device switch or choose **Forget USB selection** in Settings to clear device authorization, including when the device is absent. Disable Windows auto-connect if retiring a favorite.
@@ -79,7 +87,9 @@ git -C ..\USBAnywhere-Android rev-parse HEAD
 
 The Windows test supplies a disposable public pin in `client.sha256`. Its private temporary directory is passed to `tools/Start-SecurePairingPeer.ps1 -WorkDir <path>`. This runs the production Kotlin TLS and USB/IP management code with fake USB and a temporary server identity. The peer listens on loopback only and atomically writes UTF-8 without BOM `ready.json` containing `port` and `serverSha256`. A `stop` file or the two-minute peer timeout ends the run. The test port is absent from production settings.
 
-Expect mutual TLS 1.3, exactly one synthetic device at `1-2`, a fresh successful IMPORT, rejection of an unapproved PC and an incorrect server pin, then a successful final list. A missing companion is pending. Changed helper checksums require review in the Windows checkout. Neither repository needs its companion for ordinary PR CI.
+Expect mutual TLS 1.3, exactly one synthetic device at `1-2`, a fresh successful IMPORT through the Windows loopback bridge, a verified GET_CONFIGURATION transfer, rejection of an unapproved PC and an incorrect server pin, then a successful final list. A missing companion is pending. Changed helper checksums require review in the Windows checkout. Neither repository needs its companion for ordinary PR CI.
+
+The simulated driver sends USB/IP CMD_SUBMIT. Android parses the request with its production command reader and a synthetic device returns configuration 1 through the production RET_SUBMIT writer. Windows verifies the command, sequence, status, length, error count and payload. The peer checks that the USB lease was released before server shutdown. Real driver attachment, Android Keystore, hardware USB transfers and physical touch remain separate device checks.
 
 ### Disposable emulator checklist
 

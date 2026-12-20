@@ -9,9 +9,7 @@ import java.util.zip.ZipFile
 
 class AndroidDiagnosticsExporterTest {
 
-    @Test
-    fun buildSummaryAndCreateZip_producesValidUtf8Archive() {
-        val snapshot = DiagnosticSnapshot(
+    private fun sample() = DiagnosticSnapshot(
             appName = "USBAnywhere",
             appVersion = "3.5.5",
             versionCode = 12,
@@ -32,6 +30,30 @@ class AndroidDiagnosticsExporterTest {
             logcatLines = listOf("I/UsbIp: ready")
         )
 
+    @Test
+    fun secureSummaryOmitsDeviceAndLogMetadataInClipboardAndEveryArchiveEntry() {
+        val snapshot = AndroidDiagnosticsExporter.secureSummary(sample().copy(bindAddress = "192.0.2.1"))
+        val archive = File.createTempFile("secure-summary", ".zip")
+        try {
+            AndroidDiagnosticsExporter.createDiagnosticZip(archive, snapshot)
+            val texts = ZipFile(archive).use { zip ->
+                zip.entries().asSequence().map { entry ->
+                    zip.getInputStream(entry).bufferedReader().use { it.readText() }
+                }.toList()
+            } + AndroidDiagnosticsExporter.buildSummaryText(snapshot)
+            for (text in texts) {
+                for (marker in listOf("192.0.2.1", "TestDevice", "Dream Air", "34A4:0001", "Server initialized", "I/UsbIp")) {
+                    assertFalse(text.contains(marker))
+                }
+            }
+        } finally {
+            archive.delete()
+        }
+    }
+
+    @Test
+    fun buildSummaryAndCreateZip_producesValidUtf8Archive() {
+        val snapshot = sample()
         val summary = AndroidDiagnosticsExporter.buildSummaryText(snapshot)
         assertTrue(summary.contains("USBAnywhere Android Diagnostic Report"))
         assertTrue(summary.contains("3.5.5"))

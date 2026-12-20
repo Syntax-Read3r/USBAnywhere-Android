@@ -269,8 +269,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    private fun buildCurrentSnapshot(usbDevices: List<String>, logcatLines: List<String>): DiagnosticSnapshot {
-        return DiagnosticSnapshot(
+    private fun buildCurrentSnapshot(includeLogcat: Boolean): DiagnosticSnapshot {
+        val secure = pairing.state.value.secure
+        val snapshot = DiagnosticSnapshot(
             appName = "USBAnywhere",
             appVersion = BuildConfig.VERSION_NAME,
             versionCode = BuildConfig.VERSION_CODE,
@@ -286,23 +287,21 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             autostartOnBoot = _isAutostartOnBootEnabled.value,
             autostartOnUsb = _isAutostartOnUsbEnabled.value,
             kioskMode = _isKioskModeEnabled.value,
-            usbDevicesSummary = usbDevices,
+            usbDevicesSummary = if (secure) emptyList() else AndroidDiagnosticsExporter.collectConnectedUsbSummary(context),
             appLogs = _logs.value,
-            logcatLines = logcatLines
+            logcatLines = if (includeLogcat && !secure) AndroidDiagnosticsExporter.captureOwnLogcat() else emptyList()
         )
+        return if (secure || pairing.state.value.secure) AndroidDiagnosticsExporter.secureSummary(snapshot) else snapshot
     }
 
     fun buildClipboardDiagnosticText(): String {
-        val usb = AndroidDiagnosticsExporter.collectConnectedUsbSummary(context)
-        return AndroidDiagnosticsExporter.buildSummaryText(buildCurrentSnapshot(usb, emptyList()))
+        return AndroidDiagnosticsExporter.buildSummaryText(buildCurrentSnapshot(includeLogcat = false))
     }
 
     fun exportDiagnostics() {
         _diagnosticExportStatus.value = context.getString(R.string.settings_diag_exporting)
         viewModelScope.launch(Dispatchers.IO) {
-            val usb = AndroidDiagnosticsExporter.collectConnectedUsbSummary(context)
-            val logcat = AndroidDiagnosticsExporter.captureOwnLogcat()
-            val snapshot = buildCurrentSnapshot(usb, logcat)
+            val snapshot = buildCurrentSnapshot(includeLogcat = true)
             val res = AndroidDiagnosticsExporter.exportAndShare(context, snapshot)
             res.fold(
                 onSuccess = { zipFile ->
