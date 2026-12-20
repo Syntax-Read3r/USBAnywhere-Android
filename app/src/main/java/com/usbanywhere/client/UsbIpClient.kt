@@ -23,7 +23,7 @@ import java.net.Socket
 import java.net.SocketException
 import java.util.concurrent.atomic.AtomicBoolean
 
-class UsbIpClient {
+class UsbIpClient(private val legacy: LegacySockets) {
 
     companion object {
         private const val TAG = "UsbIpClient"
@@ -55,7 +55,7 @@ class UsbIpClient {
         port: Int = UsbIpConstants.DEFAULT_PORT
     ): List<UsbExportedDevice> =
         withContext(Dispatchers.IO) {
-            val socket = Socket()
+            val socket = legacy.socket()
             try {
                 socket.tcpNoDelay = true
                 socket.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
@@ -110,7 +110,7 @@ class UsbIpClient {
     private fun queryDynamicInventory(host: String): DynamicInventory {
         val result = mutableListOf<UsbExportedDevice>()
         var descriptorNames: Map<String, DescriptorName> = emptyMap()
-        val sock = Socket()
+        val sock = legacy.socket()
         try {
             sock.tcpNoDelay = true
             sock.connect(InetSocketAddress(host, DYNAMIC_CONTROL_PORT), 1200)
@@ -163,7 +163,7 @@ class UsbIpClient {
     }
 
     private fun tryDynamicBind(host: String, busId: String): Boolean {
-        val sock = Socket()
+        val sock = legacy.socket()
         try {
             sock.tcpNoDelay = true
             sock.connect(InetSocketAddress(host, DYNAMIC_CONTROL_PORT), 1500)
@@ -193,7 +193,7 @@ class UsbIpClient {
 
     private fun tryDynamicUnbind(host: String, busId: String) {
         if (host.isBlank() || busId.isBlank()) return
-        val sock = Socket()
+        val sock = legacy.socket()
         try {
             sock.tcpNoDelay = true
             sock.connect(InetSocketAddress(host, DYNAMIC_CONTROL_PORT), 700)
@@ -229,7 +229,7 @@ class UsbIpClient {
             return@withContext false
         }
 
-        val socket = Socket()
+        val socket = legacy.socket()
         try {
             socket.tcpNoDelay = true
             socket.keepAlive = true

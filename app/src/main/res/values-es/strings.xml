@@ -191,4 +191,24 @@
     <string name="language_using_english">Usando inglés</string>
     <string name="language_switch_to_english">Cambiar a inglés</string>
     <string name="language_switch_to_system">Cambiar al idioma del sistema</string>
+
+    <!-- Secure Pairing v1 -->
+    <string name="secure_only">Solo seguro</string>
+    <string name="secure_legacy">USB/IP clásico no está cifrado. Activa Solo seguro para detener las sesiones clásicas y la detección.</string>
+    <string name="secure_unsupported">Requiere Android 10 o posterior y TLS 1.3</string>
+    <string name="secure_setup">Compara ambas huellas completas en las pantallas de confianza. Aprueba el teléfono en Windows y elige un dispositivo USB en Servidor.</string>
+    <string name="secure_phone">Teléfono</string>
+    <string name="secure_copy">Copiar SHA-256</string>
+    <string name="secure_pc">Huella del PC</string>
+    <string name="secure_verified_check">Verifiqué la huella completa del PC</string>
+    <string name="secure_approve">Aprobar PC</string>
+    <string name="secure_revoke">Revocar PC</string>
+    <string name="secure_replace">Cambiar clave del teléfono y revocar PC</string>
+    <string name="secure_forget">Olvidar selección USB</string>
+    <string name="secure_paired">Emparejado</string>
+    <string name="secure_connecting">Conectando</string>
+    <string name="secure_verified">Verificado</string>
+    <string name="secure_failed">Error. Revisa las claves, el reloj, TLS y el puerto 3243.</string>
+    <string name="secure_temporary">Compartir solo mientras esté conectado</string>
+    <string name="secure_disable">Activar modo clásico y revocar PC</string>
 </resources>

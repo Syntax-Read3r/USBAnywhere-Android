@@ -191,4 +191,24 @@
     <string name="language_using_english">Englisch wird verwendet</string>
     <string name="language_switch_to_english">Zu Englisch wechseln</string>
     <string name="language_switch_to_system">Zu Systemsprache wechseln</string>
+
+    <!-- Secure Pairing v1 -->
+    <string name="secure_only">Nur sicher</string>
+    <string name="secure_legacy">Klassisches USB/IP ist unverschlüsselt. Nur sicher beendet klassische Sitzungen und die Suche.</string>
+    <string name="secure_unsupported">Erfordert Android 10+ und TLS 1.3</string>
+    <string name="secure_setup">Beide Fingerabdrücke auf den vertrauten Bildschirmen vollständig vergleichen. Telefon in Windows zulassen und unter Server ein USB-Gerät wählen.</string>
+    <string name="secure_phone">Telefon</string>
+    <string name="secure_copy">SHA-256 kopieren</string>
+    <string name="secure_pc">PC-Fingerabdruck</string>
+    <string name="secure_verified_check">Ich habe den vollständigen PC-Fingerabdruck geprüft</string>
+    <string name="secure_approve">PC zulassen</string>
+    <string name="secure_revoke">PC widerrufen</string>
+    <string name="secure_replace">Telefonschlüssel ersetzen und PC widerrufen</string>
+    <string name="secure_forget">USB-Auswahl löschen</string>
+    <string name="secure_paired">Gekoppelt</string>
+    <string name="secure_connecting">Verbindung wird hergestellt</string>
+    <string name="secure_verified">Verifiziert</string>
+    <string name="secure_failed">Fehler. Schlüssel, Uhr, TLS und Port 3243 prüfen.</string>
+    <string name="secure_temporary">Nur bis zum Abziehen freigeben</string>
+    <string name="secure_disable">Klassischen Modus aktivieren und PC widerrufen</string>
 </resources>

@@ -16,6 +16,7 @@ class ServerViewModel(application: Application) : AndroidViewModel(application) 
 
     val serverStats: StateFlow<ServerRuntimeStats> = UsbIpServerService.serverStats
 
+    internal val pairing = com.usbanywhere.data.AppPreferences.pairing(application)
     private val hostManager: UsbHostManager = UsbHostManager.get(application)
 
     val connectedDevices: StateFlow<List<UsbExportedDevice>> = hostManager.connectedDevices
@@ -63,11 +64,10 @@ class ServerViewModel(application: Application) : AndroidViewModel(application) 
         return hostManager.hasPermission(busId)
     }
 
-    fun toggleShare(busId: String) {
-        val list = connectedDevices.value
-        val dev = list.find { it.busId == busId }
-        dev?.let {
-            hostManager.setDeviceShared(busId, !it.isShared)
-        }
+    fun toggleShare(device: UsbExportedDevice, secure: Boolean) {
+        val policy = pairing.state.value
+        if (policy.secure != secure) return
+        if (secure) hostManager.select(device, policy.pc ?: return)
+        else hostManager.setDeviceShared(device.busId, !device.isShared)
     }
 }

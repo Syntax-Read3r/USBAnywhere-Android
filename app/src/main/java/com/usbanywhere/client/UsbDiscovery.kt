@@ -21,7 +21,6 @@ import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
-import java.net.Socket
 import java.net.SocketTimeoutException
 import java.util.concurrent.ConcurrentHashMap
 
@@ -44,6 +43,8 @@ class UsbDiscovery(private val context: Context) {
     private val _discoveredServers = MutableStateFlow<List<RemoteServer>>(emptyList())
     val discoveredServers: StateFlow<List<RemoteServer>> = _discoveredServers.asStateFlow()
 
+    private val pairing = com.usbanywhere.data.AppPreferences.pairing(context)
+    @Volatile private var probe: DatagramSocket? = null
     private val serverMap = ConcurrentHashMap<String, RemoteServer>()
 
     private val nsdHelper = NsdDiscoveryHelper(context) { server ->
@@ -103,13 +104,13 @@ class UsbDiscovery(private val context: Context) {
             if (targetIp == myIp) return@map null
             async(Dispatchers.IO) {
                 try {
-                    Socket().use { s ->
+                    pairing.legacy.socket().use { s ->
                         s.connect(InetSocketAddress(targetIp, USBIP_PORT), timeoutMs)
                         targetIp
                     }
                 } catch (_: Exception) {
                     try {
-                        Socket().use { s2 ->
+                        pairing.legacy.socket().use { s2 ->
                             s2.connect(InetSocketAddress(targetIp, DISCOVERY_PORT), timeoutMs)
                             targetIp
                         }
@@ -144,6 +145,7 @@ class UsbDiscovery(private val context: Context) {
     }
 
     suspend fun scanNetwork(timeoutMs: Int = 3000) = withContext(Dispatchers.IO) {
+        if (pairing.state.value.secure) return@withContext
         // Tier 1: Start mDNS / Bonjour Zeroconf discovery in parallel
         nsdHelper.startDiscovery()
 
@@ -165,6 +167,7 @@ class UsbDiscovery(private val context: Context) {
             multicastLock?.acquire()
 
             val socket = DatagramSocket()
+            probe = socket
             socket.broadcast = true
             socket.soTimeout = timeoutMs
 
@@ -175,7 +178,7 @@ class UsbDiscovery(private val context: Context) {
             for (bcast in broadcastAddrs) {
                 try {
                     val packet = DatagramPacket(probeBytes, probeBytes.size, bcast, DISCOVERY_PORT)
-                    socket.send(packet)
+                    if (!pairing.state.value.secure) socket.send(packet)
                 } catch (_: Exception) {}
             }
 
@@ -183,7 +186,7 @@ class UsbDiscovery(private val context: Context) {
             val receivePacket = DatagramPacket(receiveBuffer, receiveBuffer.size)
 
             val startTime = System.currentTimeMillis()
-            while (System.currentTimeMillis() - startTime < timeoutMs) {
+            while (!pairing.state.value.secure && System.currentTimeMillis() - startTime < timeoutMs) {
                 try {
                     socket.receive(receivePacket)
                     val senderIp = receivePacket.address.hostAddress ?: continue
@@ -214,6 +217,8 @@ class UsbDiscovery(private val context: Context) {
         } catch (e: Exception) {
             Log.w(TAG, "Discovery scan exception: ${e.message}")
         } finally {
+            probe?.close()
+            probe = null
             try {
                 if (multicastLock?.isHeld == true) multicastLock.release()
             } catch (_: Exception) {}
@@ -242,6 +247,7 @@ class UsbDiscovery(private val context: Context) {
     }
 
     fun stopContinuousDiscovery() {
+        probe?.close()
         nsdHelper.stopDiscovery()
     }
 }

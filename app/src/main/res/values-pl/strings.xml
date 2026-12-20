@@ -191,4 +191,24 @@
     <string name="language_using_english">Używany jest angielski</string>
     <string name="language_switch_to_english">Przełącz na angielski</string>
     <string name="language_switch_to_system">Przełącz na język systemu</string>
+
+    <!-- Secure Pairing v1 -->
+    <string name="secure_only">Tylko bezpieczne</string>
+    <string name="secure_legacy">Klasyczne USB/IP nie jest szyfrowane. Tryb bezpieczny wyłącza klasyczne sesje i wykrywanie.</string>
+    <string name="secure_unsupported">Wymaga Androida 10+ i TLS 1.3</string>
+    <string name="secure_setup">Porównaj oba pełne odciski na zaufanych ekranach. Zatwierdź telefon w Windows i wybierz jedno urządzenie USB na karcie serwera.</string>
+    <string name="secure_phone">Telefon</string>
+    <string name="secure_copy">Kopiuj SHA-256</string>
+    <string name="secure_pc">Odcisk komputera</string>
+    <string name="secure_verified_check">Potwierdzam zgodność całego odcisku komputera</string>
+    <string name="secure_approve">Zatwierdź komputer</string>
+    <string name="secure_revoke">Cofnij dostęp komputera</string>
+    <string name="secure_replace">Zmień klucz telefonu i cofnij dostęp komputera</string>
+    <string name="secure_forget">Zapomnij wybór USB</string>
+    <string name="secure_paired">Sparowano</string>
+    <string name="secure_connecting">Łączenie</string>
+    <string name="secure_verified">Zweryfikowano</string>
+    <string name="secure_failed">Błąd. Sprawdź klucze, zegar, TLS i port 3243.</string>
+    <string name="secure_temporary">Udostępniaj do odłączenia</string>
+    <string name="secure_disable">Włącz tryb klasyczny i cofnij dostęp komputera</string>
 </resources>

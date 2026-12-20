@@ -191,4 +191,24 @@
     <string name="language_using_english">Usando inglês</string>
     <string name="language_switch_to_english">Mudar para inglês</string>
     <string name="language_switch_to_system">Mudar para idioma do sistema</string>
+
+    <!-- Secure Pairing v1 -->
+    <string name="secure_only">Somente seguro</string>
+    <string name="secure_legacy">USB/IP clássico não tem criptografia. O modo seguro encerra sessões clássicas e a descoberta.</string>
+    <string name="secure_unsupported">Requer Android 10+ e TLS 1.3</string>
+    <string name="secure_setup">Compare as duas impressões digitais completas nas telas confiáveis. Aprove o telefone no Windows e selecione um dispositivo USB em Servidor.</string>
+    <string name="secure_phone">Telefone</string>
+    <string name="secure_copy">Copiar SHA-256</string>
+    <string name="secure_pc">Impressão digital do PC</string>
+    <string name="secure_verified_check">Verifiquei toda a impressão digital do PC</string>
+    <string name="secure_approve">Aprovar PC</string>
+    <string name="secure_revoke">Revogar PC</string>
+    <string name="secure_replace">Substituir chave do telefone e revogar PC</string>
+    <string name="secure_forget">Esquecer seleção USB</string>
+    <string name="secure_paired">Pareado</string>
+    <string name="secure_connecting">Conectando</string>
+    <string name="secure_verified">Verificado</string>
+    <string name="secure_failed">Falha. Verifique chaves, relógio, TLS e porta 3243.</string>
+    <string name="secure_temporary">Compartilhar até desconectar</string>
+    <string name="secure_disable">Ativar modo clássico e revogar PC</string>
 </resources>

@@ -38,6 +38,7 @@ class SunshineHandoffServer(
         private const val TAG = "SunshineHandoffServer"
     }
 
+    private val clients = java.util.concurrent.ConcurrentHashMap.newKeySet<Socket>()
     private var serverSocket: ServerSocket? = null
     private var serverJob: Job? = null
     private val scope = CoroutineScope(Dispatchers.IO)
@@ -61,7 +62,12 @@ class SunshineHandoffServer(
                 while (isActive && isRunning) {
                     try {
                         val clientSocket = serverSocket?.accept() ?: break
-                        launch { handleClient(clientSocket) }
+                        clients.add(clientSocket)
+                        if (!isRunning) clientSocket.close()
+                        launch { handleClient(clientSocket) }.invokeOnCompletion {
+                            clients.remove(clientSocket)
+                            clientSocket.close()
+                        }
                     } catch (e: SocketException) {
                         if (!isRunning) break
                         try { Log.w(TAG, "Server socket accept exception: ${e.message}") } catch (ign: Exception) {}
@@ -82,6 +88,7 @@ class SunshineHandoffServer(
             serverSocket?.close()
         } catch (ignored: Exception) {}
         serverSocket = null
+        clients.forEach { it.close() }
         serverJob?.cancel()
         serverJob = null
         Log.i(TAG, "Sunshine Handoff Server stopped")

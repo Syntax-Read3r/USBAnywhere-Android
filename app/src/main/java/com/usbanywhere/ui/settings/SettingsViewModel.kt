@@ -38,6 +38,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     private val context = application.applicationContext
 
+    internal val pairing = AppPreferences.pairing(context)
+
+    fun loadIdentity(replace: Boolean = false) {
+        viewModelScope.launch(Dispatchers.IO) { pairing.identity(replace) }
+    }
+
     private val _isEsports8000HzEnabled = MutableStateFlow(AppPreferences.isEsports8000Hz(context))
     val isEsports8000HzEnabled: StateFlow<Boolean> = _isEsports8000HzEnabled.asStateFlow()
 

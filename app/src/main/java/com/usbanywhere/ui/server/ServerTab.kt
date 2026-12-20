@@ -83,6 +83,7 @@ import com.usbanywhere.ui.components.CategoryBadge
 
 @Composable
 fun ServerTab(viewModel: ServerViewModel) {
+    val policy by viewModel.pairing.state.collectAsStateWithLifecycle()
     val stats by viewModel.serverStats.collectAsStateWithLifecycle()
     val devices by viewModel.connectedDevices.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
@@ -128,6 +129,19 @@ fun ServerTab(viewModel: ServerViewModel) {
                 stats = stats,
                 onToggle = { viewModel.toggleServer() }
             )
+        }
+
+        item {
+            if (policy.secure) {
+                Text(stringResource(R.string.secure_only) + " · TLS 1.3 · 3243", color = Color.White)
+                if (!viewModel.pairing.supported) Text(stringResource(R.string.secure_unsupported))
+                else if (policy.failed) Text(stringResource(R.string.secure_failed), color = AccentError)
+                else com.usbanywhere.ui.settings.SecureStatus(policy.pc != null, stats.securePhase)
+                if (policy.selected?.startsWith("plug-") == true) Text(stringResource(R.string.secure_temporary))
+            } else {
+                Text(stringResource(R.string.secure_legacy), color = Color.LightGray, fontSize = 12.sp)
+            }
+            stats.lastError?.let { Text(it, color = AccentError) }
         }
 
         // Section Title: Connected OTG Devices
@@ -209,7 +223,9 @@ fun ServerTab(viewModel: ServerViewModel) {
                             viewModel.requestPermission(device.busId)
                         }
                     },
-                    onToggleShare = { viewModel.toggleShare(device.busId) }
+                    secure = policy.secure,
+                    canShare = !policy.secure || policy.pc != null && device.hasPermission,
+                    onToggleShare = { viewModel.toggleShare(device, policy.secure) }
                 )
             }
         }
@@ -341,6 +357,8 @@ fun OtgDeviceCard(
     lastError: String?,
     onCopyDiagnostic: (String) -> Unit,
     onRequestPermission: () -> Unit,
+    secure: Boolean,
+    canShare: Boolean,
     onToggleShare: () -> Unit
 ) {
     val diagReport = remember(device, hasPermission, videoPermissionGranted, lastError) {
@@ -390,7 +408,7 @@ fun OtgDeviceCard(
 
                 TvSwitch(
                     checked = device.isShared,
-                    onCheckedChange = { onToggleShare() },
+                    onCheckedChange = if (canShare) { _ -> onToggleShare() } else null,
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = Color.Black,
                         checkedTrackColor = NeonGreen
@@ -417,7 +435,7 @@ fun OtgDeviceCard(
             ) {
                 BadgeText(stringResource(R.string.common_bus_badge, device.busId), NeonCyan)
                 BadgeText("VID:${device.vendorHex} PID:${device.productHex}", Color.LightGray)
-                androidx.compose.material3.OutlinedButton(
+                if (!secure) androidx.compose.material3.OutlinedButton(
                     onClick = {
                         val entries = com.usbanywhere.gaming.sunshine.DeviceHandoffPolicy.entries
                         val next = entries[(entries.indexOf(handoffPolicy) + 1) % entries.size]

@@ -1,10 +1,12 @@
 package com.usbanywhere.data
 
+import android.app.Application
 import android.content.ComponentName
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.util.Log
+import com.usbanywhere.security.SecurePairing
 
 /**
  * Centralized persistent preferences manager with strict Non-Intrusive design.
@@ -17,6 +19,21 @@ object AppPreferences {
 
     private const val TAG = "AppPreferences"
     private const val PREFS_NAME = "snakeusbip_preferences"
+
+    @Volatile private var securePairing: SecurePairing? = null
+
+    internal fun pairing(context: Context): SecurePairing =
+        securePairing ?: synchronized(this) {
+            securePairing ?: SecurePairing(context.applicationContext as Application)
+                .also { securePairing = it }
+        }
+
+    internal fun secureRequired(context: Context) = getPrefs(context).getBoolean("secure_only", false)
+
+    internal fun requireSecure(context: Context, enabled: Boolean) {
+        // This durable marker must succeed before the secure listener can be enabled.
+        check(getPrefs(context).edit().putBoolean("secure_only", enabled).commit())
+    }
 
     // Preference keys
     const val KEY_AUTOSTART_ON_BOOT = "pref_autostart_on_boot"
@@ -148,6 +165,12 @@ object AppPreferences {
         val ipv4 = Regex("""^((25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(25[0-5]|2[0-4]\d|[01]?\d\d?)$""")
         if (ipv4.matches(s)) return true
         return s.contains(':') && s.all { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' || it == ':' || it == '.' }
+    }
+
+    internal fun secureBindAddress(context: Context): String {
+        val value = getPrefs(context).getString(KEY_BIND_ADDRESS, "")?.trim().orEmpty()
+        require(isValidBindAddress(value))
+        return if (value.equals("any", true)) "" else value
     }
 
     fun getBindAddress(context: Context): String {

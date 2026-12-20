@@ -70,6 +70,15 @@ class UsbHostManager private constructor(private val context: Context) {
             return if (bus != null && dev != null) bus to dev else 1 to deviceId
         }
 
+        /** AOSP exposes bcdDevice as DD.DD. Keep DEVLIST stable across IMPORT and bus renumbering. */
+        internal fun listedRevision(version: String): Int {
+            val parts = version.split('.')
+            if (parts.size != 2 || parts[0].length !in 1..2 || parts[1].length != 2) return 0x0100
+            val digits = parts.joinToString("")
+            if (!digits.all(Char::isDigit)) return 0x0100
+            return digits.fold(0) { value, digit -> (value shl 4) or digit.digitToInt() }
+        }
+
         fun busIdFor(deviceName: String, deviceId: Int): String {
             val (bus, dev) = parseBusDev(deviceName, deviceId)
             return "$bus-$dev"
@@ -145,6 +154,9 @@ class UsbHostManager private constructor(private val context: Context) {
 
     private val activeConnections = ConcurrentHashMap<String, UsbDeviceConnection>()
     private val claimedInterfaces = ConcurrentHashMap<String, MutableList<UsbInterface>>()
+    private val pairing = AppPreferences.pairing(context)
+    private val attachments = mutableMapOf<String, Long>()
+    private var generation = 0L
     private val sharedStates = ConcurrentHashMap<String, Boolean>()
     private val descriptorCache = ConcurrentHashMap<String, DescriptorInfo>()
     private val deviceHistory = SharedDeviceHistory(context)
@@ -188,7 +200,7 @@ class UsbHostManager private constructor(private val context: Context) {
                         val busId = busIdFor(device.deviceName, device.deviceId)
                         if (granted) {
                             setDeviceError(busId, null)
-                            if (sharedStates.getOrDefault(busId, true)) {
+                            if (!pairing.state.value.secure && sharedStates.getOrDefault(busId, true)) {
                                 deviceHistory.remember(
                                     device.vendorId,
                                     device.productId,
@@ -198,6 +210,7 @@ class UsbHostManager private constructor(private val context: Context) {
                                 )
                             }
                         } else {
+                            UsbIpServerService.disconnect(busId)
                             val vidPid = "%04X:%04X".format(device.vendorId, device.productId)
                             val isUvc = device.deviceClass == UsbConstants.USB_CLASS_VIDEO ||
                                 (0 until device.interfaceCount).any { device.getInterface(it).interfaceClass == UsbConstants.USB_CLASS_VIDEO }
@@ -223,6 +236,16 @@ class UsbHostManager private constructor(private val context: Context) {
                     Log.i(TAG, "USB device attach event received: ${device?.deviceName}")
                     refreshDevices()
                     if (device != null && !isHub(device)) {
+                        val policy = pairing.state.value
+                        if (policy.secure) {
+                            // A permission prompt is not consent to share. Recheck the serial after the grant.
+                            if (policy.pc != null && policy.selected != null &&
+                                policy.selected.startsWith(UsbSelection.model(device.vendorId, device.productId)) &&
+                                UsbIpServerService.serverStats.value.isRunning &&
+                                !usbManager.hasPermission(device) && !requiresCameraPermission(busIdFor(device.deviceName, device.deviceId))
+                            ) requestPermission(busIdFor(device.deviceName, device.deviceId))
+                            return
+                        }
                         val remembered = deviceHistory.lookupAutoShare(device.vendorId, device.productId, safeSerial(device))
                         if (remembered == true && !usbManager.hasPermission(device) &&
                             (AppPreferences.isAutostartOnUsb(this@UsbHostManager.context) || UsbIpServerService.serverStats.value.isRunning)
@@ -234,7 +257,18 @@ class UsbHostManager private constructor(private val context: Context) {
                     }
                 }
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> {
-                    Log.i(TAG, "USB device detach event received")
+                    @Suppress("DEPRECATION")
+                    val detached = intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
+                    synchronized(this@UsbHostManager) {
+                        if (detached == null) {
+                            attachments.clear()
+                            UsbIpServerService.closeSessions()
+                        } else {
+                            val bus = busIdFor(detached.deviceName, detached.deviceId)
+                            attachments.remove(bus)
+                            UsbIpServerService.disconnect(bus)
+                        }
+                    }
                     refreshDevices()
                 }
             }
@@ -261,6 +295,7 @@ class UsbHostManager private constructor(private val context: Context) {
     /**
      * Scans currently connected OTG USB devices.
      */
+    @Synchronized
     fun refreshDevices() {
         val deviceList = try {
             _lastEnumerationError.value = null
@@ -269,12 +304,23 @@ class UsbHostManager private constructor(private val context: Context) {
             val msg = "${t.javaClass.simpleName}: ${t.message ?: "failed to query UsbManager.deviceList"}"
             Log.e(TAG, "Enumeration failed: $msg", t)
             _lastEnumerationError.value = msg
+            _connectedDevices.value = emptyList()
+            attachments.clear()
+            UsbIpServerService.closeSessions()
             return
         }
         val exportedList = mutableListOf<UsbExportedDevice>()
         val present = mutableSetOf<String>()
         var hubCount = 0
 
+        val policy = pairing.state.value
+        val selections = if (policy.secure) selections(deviceList.values) else emptyMap()
+        if (policy.pc != null && policy.selected != null &&
+            UsbSelection.ambiguous(policy.selected, selections.values)
+        ) {
+            // Do not automatically grant a remaining clone when the original is removed.
+            pairing.select(policy.pc, null)
+        }
         for ((_, usbDev) in deviceList) {
             if (isHub(usbDev)) {
                 hubCount++
@@ -283,7 +329,8 @@ class UsbHostManager private constructor(private val context: Context) {
             val (busNum, devNum) = parseBusDev(usbDev.deviceName, usbDev.deviceId)
             val busId = "$busNum-$devNum"
             present.add(busId)
-            if (!sharedStates.containsKey(busId)) {
+            val attachment = attachments.getOrPut(busId) { ++generation }
+            if (!policy.secure && !sharedStates.containsKey(busId)) {
                 deviceHistory.lookupAutoShare(usbDev.vendorId, usbDev.productId, safeSerial(usbDev))?.let {
                     sharedStates[busId] = it
                 }
@@ -307,6 +354,7 @@ class UsbHostManager private constructor(private val context: Context) {
 
             val prodName = try { usbDev.productName ?: "USB Device" } catch (_: Exception) { "USB Device" }
             val mfgName = try { usbDev.manufacturerName ?: "Generic" } catch (_: Exception) { "Generic" }
+            val permitted = usbManager.hasPermission(usbDev)
             val cached = descriptorCache[busId]
             val configValue = if (usbDev.configurationCount > 0) usbDev.getConfiguration(0).id else 1
 
@@ -319,7 +367,7 @@ class UsbHostManager private constructor(private val context: Context) {
                     speed = cached?.speed ?: mapUsbSpeed(usbDev),
                     vendorId = usbDev.vendorId,
                     productId = usbDev.productId,
-                    bcdDevice = cached?.bcdDevice ?: 0x0100,
+                    bcdDevice = if (policy.secure) listedRevision(usbDev.version) else cached?.bcdDevice ?: 0x0100,
                     deviceClass = usbDev.deviceClass,
                     deviceSubclass = usbDev.deviceSubclass,
                     deviceProtocol = usbDev.deviceProtocol,
@@ -328,13 +376,21 @@ class UsbHostManager private constructor(private val context: Context) {
                     interfaces = interfaces,
                     productName = prodName,
                     manufacturerName = mfgName,
-                    isShared = sharedStates.getOrDefault(busId, true),
-                    hasPermission = usbManager.hasPermission(usbDev),
+                    attachmentId = attachment,
+                    isShared = if (policy.secure) permitted && policy.pc != null && policy.selected != null &&
+                        selections[busId]?.key(selections.values) == policy.selected
+                    else sharedStates.getOrDefault(busId, true),
+                    hasPermission = permitted,
                     isAttached = activeConnections.containsKey(busId)
                 )
             )
         }
+        attachments.keys.retainAll(present)
         descriptorCache.keys.retainAll(present)
+        for (old in _connectedDevices.value) {
+            if (exportedList.none { it.busId == old.busId && it.hasPermission && it.isShared &&
+                    it.attachmentId == old.attachmentId }) UsbIpServerService.disconnect(old.busId)
+        }
         if (deviceErrors.keys.retainAll(present)) {
             _deviceErrors.value = deviceErrors.toMap()
         }
@@ -431,7 +487,47 @@ class UsbHostManager private constructor(private val context: Context) {
         return usbManager.hasPermission(rawDev)
     }
 
+    private fun selections(devices: Collection<UsbDevice>) = devices.filterNot(::isHub).associate { dev ->
+        val bus = busIdFor(dev.deviceName, dev.deviceId)
+        val serial = if (usbManager.hasPermission(dev)) safeSerial(dev) else ""
+        bus to UsbSelection(dev.vendorId, dev.productId, serial, attachments.getOrPut(bus) { ++generation })
+    }
+
+    @Synchronized
+    internal fun select(device: UsbExportedDevice, pc: String) {
+        val native = usbManager.deviceList.values
+        val all = selections(native)
+        val selection = all[device.busId] ?: return
+        if (device.attachmentId != selection.attachment || !hasPermission(device.busId)) return
+        pairing.select(pc, if (device.isShared) null else selection.key(all.values))
+        refreshDevices()
+    }
+
+    @Synchronized
+    internal fun secureInventory(pc: String): List<UsbExportedDevice> {
+        val policy = pairing.state.value
+        if (!policy.secure || pc != policy.pc || policy.selected == null) return emptyList()
+        refreshDevices()
+        return connectedDevices.value.filter { it.hasPermission && it.isShared }
+    }
+
+    @Synchronized
+    internal fun openApproved(device: UsbExportedDevice, pc: String, trusted: () -> Boolean): UsbDeviceConnection? {
+        if (!trusted() || activeConnections.containsKey(device.busId)) return null
+        val all = usbManager.deviceList.values
+        val candidates = selections(all)
+        val selected = candidates[device.busId] ?: return null
+        val policy = pairing.state.value
+        if (selected.attachment != device.attachmentId || !policy.secure || policy.pc != pc ||
+            policy.selected != selected.key(candidates.values)) return null
+        val raw = all.singleOrNull { busIdFor(it.deviceName, it.deviceId) == device.busId } ?: return null
+        if (!trusted() || !usbManager.hasPermission(raw)) return null
+        return claim(device.busId, raw, secure = true)
+    }
+
+    @Synchronized
     fun setDeviceShared(busId: String, shared: Boolean) {
+        if (pairing.state.value.secure) return
         sharedStates[busId] = shared
         findNativeDevice(busId)?.let { dev ->
             deviceHistory.remember(
@@ -442,9 +538,7 @@ class UsbHostManager private constructor(private val context: Context) {
                 autoShare = shared
             )
         }
-        if (!shared) {
-            closeDevice(busId)
-        }
+        if (!shared) UsbIpServerService.disconnect(busId)
         refreshDevices()
     }
 
@@ -456,11 +550,11 @@ class UsbHostManager private constructor(private val context: Context) {
      */
     @Synchronized
     fun openDevice(busId: String): UsbDeviceConnection? {
-        if (sharedStates.getOrDefault(busId, true).not()) {
+        if (pairing.state.value.secure || sharedStates.getOrDefault(busId, true).not()) {
             Log.w(TAG, "Refusing to open device $busId: not shared")
             return null
         }
-        activeConnections[busId]?.let { return it }
+        if (activeConnections.containsKey(busId)) return null
 
         val rawDev = findNativeDevice(busId) ?: return null
         if (!usbManager.hasPermission(rawDev)) {
@@ -469,6 +563,10 @@ class UsbHostManager private constructor(private val context: Context) {
             return null
         }
 
+        return claim(busId, rawDev, secure = false)
+    }
+
+    private fun claim(busId: String, rawDev: UsbDevice, secure: Boolean): UsbDeviceConnection? {
         val conn = usbManager.openDevice(rawDev) ?: run {
             Log.e(TAG, "UsbManager.openDevice failed for $busId")
             setDeviceError(busId, "UsbManager.openDevice returned null (OS/driver busy or permission revoked)")
@@ -478,28 +576,27 @@ class UsbHostManager private constructor(private val context: Context) {
         val claimed = mutableListOf<UsbInterface>()
         val alts = ConcurrentHashMap<Int, Int>()
         val claimFailures = mutableListOf<String>()
-        for (i in 0 until rawDev.interfaceCount) {
-            val iface = rawDev.getInterface(i)
-            if (iface.alternateSetting != 0 || alts.containsKey(iface.id)) continue
-            alts[iface.id] = 0
-            if (conn.claimInterface(iface, true)) {
-                claimed.add(iface)
-                Log.d(TAG, "Claimed interface ${iface.id} on $busId")
-            } else {
-                Log.w(TAG, "Failed to claim interface ${iface.id} on $busId")
-                claimFailures.add("IF#${iface.id}(${iface.interfaceClass}/${iface.interfaceSubclass}/${iface.interfaceProtocol})")
+        try {
+            for (i in 0 until rawDev.interfaceCount) {
+                val iface = rawDev.getInterface(i)
+                if (iface.alternateSetting != 0 || alts.containsKey(iface.id)) continue
+                alts[iface.id] = 0
+                if (conn.claimInterface(iface, true)) claimed.add(iface)
+                else claimFailures.add("IF#${iface.id}(${iface.interfaceClass}/${iface.interfaceSubclass}/${iface.interfaceProtocol})")
             }
+            if (claimFailures.isNotEmpty()) {
+                setDeviceError(busId, "OS refused claimInterface on ${claimFailures.joinToString(", ")} in rootless mode")
+                if (secure) return null
+            } else {
+                setDeviceError(busId, null)
+            }
+            activeConnections[busId] = conn
+            claimedInterfaces[busId] = claimed
+            currentAlt[busId] = alts
+            return conn
+        } finally {
+            if (activeConnections[busId] !== conn) release(conn, claimed)
         }
-        if (claimFailures.isNotEmpty()) {
-            setDeviceError(busId, "OS refused claimInterface on ${claimFailures.joinToString(", ")} in rootless mode")
-        } else {
-            setDeviceError(busId, null)
-        }
-
-        activeConnections[busId] = conn
-        claimedInterfaces[busId] = claimed
-        currentAlt[busId] = alts
-        return conn
     }
 
     /** Handles SET_INTERFACE through the Android API (the kernel must know about it). */
@@ -528,15 +625,21 @@ class UsbHostManager private constructor(private val context: Context) {
     }
 
     @Synchronized
-    fun closeDevice(busId: String) {
+    fun closeDevice(busId: String, expected: UsbDeviceConnection? = null) {
+        if (expected != null && activeConnections[busId] !== expected) return
         val conn = activeConnections.remove(busId)
         val claimed = claimedInterfaces.remove(busId)
         currentAlt.remove(busId)
-        if (conn != null) {
-            for (iface in claimed.orEmpty()) {
-                try { conn.releaseInterface(iface) } catch (_: Exception) {}
+        if (conn != null) release(conn, claimed.orEmpty())
+    }
+
+    private fun release(conn: UsbDeviceConnection, claimed: List<UsbInterface>) {
+        try {
+            claimed.forEach { iface ->
+                runCatching { conn.releaseInterface(iface) }.onFailure { Log.w(TAG, "USB release failed") }
             }
-            try { conn.close() } catch (_: Exception) {}
+        } finally {
+            conn.close()
         }
     }
 

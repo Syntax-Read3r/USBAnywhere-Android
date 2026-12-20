@@ -86,6 +86,15 @@ kotlin {
     jvmToolchain(17)
 }
 
+// The optional paired test uses the ordinary JVM test runtime, never the APK.
+tasks.withType<Test>().configureEach {
+    providers.gradleProperty("securePeerDir").orNull?.let { dir ->
+        systemProperty("securePeerDir", dir)
+        outputs.upToDateWhen { false }
+        outputs.doNotCacheIf("Runs the interactive loopback peer") { true }
+    }
+}
+
 dependencies {
   val composeBom = platform(libs.androidx.compose.bom)
   implementation(composeBom)
@@ -93,6 +102,8 @@ dependencies {
 
   // Core Android dependencies
   implementation(libs.androidx.core.ktx)
+  // X.509 serverAuth extension support absent from KeyGenParameterSpec.
+  implementation(libs.bcprov)
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.activity.compose)
 

@@ -59,7 +59,7 @@ object SunshineHandoffManager {
     }
 
     fun initialize(context: Context) {
-        if (appContext != null) return
+        if (appContext != null || com.usbanywhere.data.AppPreferences.pairing(context).state.value.secure) return
         appContext = context.applicationContext
 
         val configuredPort = com.usbanywhere.data.AppPreferences.getSunshinePort(context)
@@ -107,6 +107,7 @@ object SunshineHandoffManager {
      * Intercepts incoming gamepad key events to test for quick-toggle combo.
      */
     fun processKeyEvent(event: KeyEvent): Boolean {
+        if (appContext == null) return false
         val consumed = quickToggleDetector.processKeyEvent(event)
         _comboProgress.value = quickToggleDetector.getComboProgress()
         return consumed
@@ -130,6 +131,7 @@ object SunshineHandoffManager {
     fun shutdown() {
         handoffServer?.stop()
         handoffServer = null
+        setMode(HandoffMode.LOCAL_ANDROID_TV)
         appContext = null
         quickToggleDetector.reset()
         _comboProgress.value = 0f

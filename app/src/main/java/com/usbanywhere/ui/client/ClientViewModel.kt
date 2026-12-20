@@ -31,7 +31,8 @@ class ClientViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private val discovery = UsbDiscovery(application)
-    private val client = UsbIpClient()
+    private val pairing = com.usbanywhere.data.AppPreferences.pairing(application)
+    private val client = UsbIpClient(pairing.legacy)
 
     val discoveredServers: StateFlow<List<RemoteServer>> = discovery.discoveredServers
     val tunnelState: StateFlow<TunnelState> = client.tunnelState
@@ -82,6 +83,16 @@ class ClientViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     init {
+        viewModelScope.launch {
+            pairing.state.collect {
+                if (it.secure) {
+                    discovery.stopContinuousDiscovery()
+                    detachCurrentDevice()
+                    _selectedServer.value = null
+                    _remoteDevices.value = emptyList()
+                }
+            }
+        }
         try {
             val request = NetworkRequest.Builder()
                 .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
@@ -101,6 +112,7 @@ class ClientViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun scanNetwork() {
+        if (pairing.state.value.secure) return
         viewModelScope.launch {
             _isScanning.value = true
             _statusMessage.value = str(R.string.client_status_scanning)
@@ -111,6 +123,7 @@ class ClientViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun addManualServer(ip: String, port: Int = 3240) {
+        if (pairing.state.value.secure) return
         if (ip.isNotBlank()) {
             discovery.addManualServer(ip.trim(), port)
             connectToServer(ip.trim(), port)
@@ -118,6 +131,7 @@ class ClientViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun connectToServer(ip: String, port: Int = 3240) {
+        if (pairing.state.value.secure) return
         viewModelScope.launch {
             _isConnecting.value = true
             _statusMessage.value = str(R.string.client_status_querying, ip, port)
@@ -140,6 +154,7 @@ class ClientViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun attachDevice(busId: String) {
+        if (pairing.state.value.secure) return
         val server = _selectedServer.value ?: return
         reconnectJob?.cancel()
         _reconnectAttempt.value = 0
@@ -165,6 +180,7 @@ class ClientViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun triggerAutoReconnect(immediate: Boolean = false) {
+        if (pairing.state.value.secure) return
         val dev = _attachedDevice.value ?: return
         val server = _selectedServer.value ?: return
 

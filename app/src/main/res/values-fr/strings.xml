@@ -191,4 +191,24 @@
     <string name="language_using_english">Utilisation de l\'anglais</string>
     <string name="language_switch_to_english">Passer à l\'anglais</string>
     <string name="language_switch_to_system">Passer à la langue du système</string>
+
+    <!-- Secure Pairing v1 -->
+    <string name="secure_only">Sécurisé uniquement</string>
+    <string name="secure_legacy">USB/IP classique est en clair. Le mode sécurisé arrête les sessions classiques et la détection.</string>
+    <string name="secure_unsupported">Nécessite Android 10+ et TLS 1.3</string>
+    <string name="secure_setup">Comparez les deux empreintes complètes sur les écrans de confiance. Approuvez le téléphone sous Windows et sélectionnez un périphérique USB dans Serveur.</string>
+    <string name="secure_phone">Téléphone</string>
+    <string name="secure_copy">Copier SHA-256</string>
+    <string name="secure_pc">Empreinte du PC</string>
+    <string name="secure_verified_check">J’ai vérifié toute l’empreinte du PC</string>
+    <string name="secure_approve">Approuver le PC</string>
+    <string name="secure_revoke">Révoquer le PC</string>
+    <string name="secure_replace">Remplacer la clé du téléphone et révoquer le PC</string>
+    <string name="secure_forget">Oublier la sélection USB</string>
+    <string name="secure_paired">Associé</string>
+    <string name="secure_connecting">Connexion</string>
+    <string name="secure_verified">Vérifié</string>
+    <string name="secure_failed">Échec. Vérifiez les clés, l’heure, TLS et le port 3243.</string>
+    <string name="secure_temporary">Partager jusqu’au débranchement</string>
+    <string name="secure_disable">Activer le mode classique et révoquer le PC</string>
 </resources>

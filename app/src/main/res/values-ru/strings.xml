@@ -191,4 +191,24 @@
     <string name="language_using_english">Используется английский</string>
     <string name="language_switch_to_english">Переключить на английский</string>
     <string name="language_switch_to_system">Переключить на язык системы</string>
+
+    <!-- Secure Pairing v1 -->
+    <string name="secure_only">Только защищённые</string>
+    <string name="secure_legacy">Обычный USB/IP не шифруется. Защищённый режим отключает обычные сеансы и поиск.</string>
+    <string name="secure_unsupported">Нужны Android 10+ и TLS 1.3</string>
+    <string name="secure_setup">Полностью сверьте оба отпечатка на доверенных экранах. Подтвердите телефон в Windows, затем выберите одно устройство USB на вкладке сервера.</string>
+    <string name="secure_phone">Телефон</string>
+    <string name="secure_copy">Копировать SHA-256</string>
+    <string name="secure_pc">Отпечаток ПК</string>
+    <string name="secure_verified_check">Я проверил весь отпечаток ПК</string>
+    <string name="secure_approve">Подтвердить ПК</string>
+    <string name="secure_revoke">Отозвать доступ ПК</string>
+    <string name="secure_replace">Сменить ключ телефона и отозвать доступ ПК</string>
+    <string name="secure_forget">Забыть выбор USB</string>
+    <string name="secure_paired">Сопряжено</string>
+    <string name="secure_connecting">Подключение</string>
+    <string name="secure_verified">Проверено</string>
+    <string name="secure_failed">Ошибка. Проверьте ключи, часы, TLS и порт 3243.</string>
+    <string name="secure_temporary">Доступ до извлечения</string>
+    <string name="secure_disable">Включить обычный режим и отозвать доступ ПК</string>
 </resources>

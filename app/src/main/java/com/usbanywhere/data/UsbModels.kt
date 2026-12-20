@@ -32,6 +32,8 @@ data class UsbExportedDevice(
     var isShared: Boolean = true,
     val hasPermission: Boolean = false,
     var isAttached: Boolean = false,
+    /** Local-only generation. Never serialized on the USB/IP wire. */
+    val attachmentId: Long = 0,
     var packetsTransferred: Long = 0,
     var bytesTransferred: Long = 0,
     /** iManufacturer / iProduct a remote server read from the device (LIST "descriptor_names"). */
@@ -86,6 +88,7 @@ data class RemoteServer(
 
 data class ServerRuntimeStats(
     val isRunning: Boolean = false,
+    val securePhase: com.usbanywhere.server.SecurePhase? = null,
     val listeningIp: String = "0.0.0.0",
     val listeningPort: Int = 3240,
     val activeClientsCount: Int = 0,

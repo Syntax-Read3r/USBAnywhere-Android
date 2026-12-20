@@ -32,6 +32,10 @@ class ActiveBusSessionRegistry {
         active.entries.removeIf { it.key == busId && it.value.sessionId == sessionId }
     }
 
+    fun disconnect(busId: String) {
+        active.remove(busId)?.closeForTakeover?.invoke()
+    }
+
     fun clearAll(): Int {
         val snapshot = active.values.toList()
         active.clear()
@@ -56,7 +60,7 @@ class UsbIpServerWorker(
 
     companion object {
         private const val TAG = "UsbIpServerWorker"
-        private const val MAX_ISO_PACKETS = 1024
+        internal const val MAX_ISO_PACKETS = 1024
 
         fun isValidIsoPacketCount(numPackets: Int): Boolean =
             numPackets == 0 || numPackets == -1 || numPackets in 1..MAX_ISO_PACKETS
@@ -65,6 +69,7 @@ class UsbIpServerWorker(
     @Volatile
     private var isRunning = true
     private var attachedBusId: String? = null
+    private var attachedConnection: UsbDeviceConnection? = null
     private val sessionId = UUID.randomUUID().toString()
 
     override fun run() {
@@ -104,7 +109,8 @@ class UsbIpServerWorker(
                             Log.i(TAG, "Client ${socket.inetAddress} requested attach of device $busId")
 
                             val dev = hostManager.connectedDevices.value.find { it.busId == busId }
-                            val tookOver = if (dev != null && dev.isShared) {
+                            val permitted = dev != null && dev.isShared && hostManager.hasPermission(busId)
+                            val tookOver = if (permitted) {
                                 sessionRegistry.registerOrTakeover(busId, sessionId) { close() }
                             } else {
                                 false
@@ -114,15 +120,17 @@ class UsbIpServerWorker(
                                 try { Thread.sleep(120) } catch (_: InterruptedException) {}
                             }
                             // Enforce export policy: only devices explicitly shared may be imported
-                            val conn = if (dev != null && dev.isShared) hostManager.openDevice(busId) else null
+                            val conn = if (isRunning && permitted) hostManager.openDevice(busId) else null
 
                             if (conn != null && dev != null) {
+                                attachedConnection = conn
                                 attachedBusId = busId
+                                if (!isRunning) break
                                 dev.isAttached = true
                                 val refined = hostManager.refineDevice(busId, conn) ?: dev
                                 UsbIpPackets.writeRepImport(output, UsbIpConstants.USBIP_STATUS_OK, refined)
                                 Log.i(TAG, "Device $busId attached successfully, entering streaming loop")
-                                streamUrbs(input, output, busId, conn)
+                                streamUrbs(socket, hostManager, onPacketTransferred, input, output, busId, conn) { isRunning }
                                 break // Streaming finished or disconnected
                             } else {
                                 sessionRegistry.release(busId, sessionId)
@@ -143,117 +151,133 @@ class UsbIpServerWorker(
             Log.d(TAG, "Session ended for ${socket.inetAddress}: ${e.message}")
         } finally {
             close()
-        }
-    }
-
-    private fun streamUrbs(
-        input: DataInputStream,
-        output: DataOutputStream,
-        busId: String,
-        connection: UsbDeviceConnection
-    ) {
-        val session = UrbSession(
-            busId = busId,
-            connection = connection,
-            hostManager = hostManager,
-            output = output,
-            onPacketTransferred = onPacketTransferred,
-            onFatal = { try { socket.close() } catch (_: Exception) {} }
-        )
-
-        try {
-            while (isRunning && !socket.isClosed) {
-                val cmdCode = try {
-                    input.readInt()
-                } catch (_: EOFException) {
-                    break
-                } catch (_: SocketException) {
-                    break
-                }
-
-                when (cmdCode) {
-                    UsbIpConstants.USBIP_CMD_SUBMIT -> {
-                        val seqNum = input.readInt()
-                        val devId = input.readInt()
-                        val direction = input.readInt()
-                        val endpoint = input.readInt()
-                        val transferFlags = input.readInt()
-                        val bufferLength = input.readInt()
-                        if (bufferLength !in 0..(1024 * 1024)) {
-                            Log.w(TAG, "URB submit rejected: bufferLength $bufferLength exceeds 1MB limit")
-                            break
-                        }
-                        val startFrame = input.readInt()
-                        val numPackets = input.readInt()
-                        if (!isValidIsoPacketCount(numPackets)) {
-                            Log.w(TAG, "URB submit rejected: invalid iso packet count $numPackets")
-                            break
-                        }
-                        val interval = input.readInt()
-                        val setup = ByteArray(8)
-                        input.readFully(setup)
-
-                        val cmd = com.usbanywhere.protocol.UsbIpCmdSubmit(
-                            command = cmdCode,
-                            seqNum = seqNum,
-                            devId = devId,
-                            direction = direction,
-                            endpoint = endpoint,
-                            transferFlags = transferFlags,
-                            transferBufferLength = bufferLength,
-                            startFrame = startFrame,
-                            numberOfPackets = numPackets,
-                            interval = interval,
-                            setup = setup
-                        )
-
-                        var outPayload: ByteArray? = null
-                        if (direction == UsbIpConstants.USBIP_DIR_OUT && bufferLength > 0) {
-                            outPayload = ByteArray(bufferLength)
-                            input.readFully(outPayload)
-                        }
-
-                        // ISO URBs carry an iso_packet_descriptor array after the payload;
-                        // it must be consumed or the stream desynchronizes.
-                        var isoDescriptors: ByteArray? = null
-                        if (numPackets in 1..MAX_ISO_PACKETS) {
-                            isoDescriptors = ByteArray(numPackets * 16)
-                            input.readFully(isoDescriptors)
-                        }
-
-                        session.submit(cmd, outPayload, isoDescriptors)
-                    }
-                    UsbIpConstants.USBIP_CMD_UNLINK -> {
-                        val seqNum = input.readInt()
-                        input.readInt() // devid
-                        input.readInt() // direction
-                        input.readInt() // ep
-                        val unlinkSeqNum = input.readInt()
-                        val padding = ByteArray(24)
-                        input.readFully(padding)
-                        session.unlink(seqNum, unlinkSeqNum)
-                    }
-                    else -> {
-                        Log.w(TAG, "Unknown URB command code: 0x${Integer.toHexString(cmdCode)}")
-                        break
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            Log.d(TAG, "Streaming loop closed: ${e.message}")
-        } finally {
-            session.close()
+            releaseClaim()
+            onClientDisconnected(this)
         }
     }
 
     fun close() {
         isRunning = false
+        runCatching { socket.close() }.onFailure { Log.w(TAG, "Worker socket close failed") }
+    }
+
+    // Only the worker releases its claim, after URB cancellation has completed.
+    private fun releaseClaim() {
         attachedBusId?.let { busId ->
             hostManager.connectedDevices.value.find { it.busId == busId }?.isAttached = false
-            hostManager.closeDevice(busId)
+            sessionRegistry.release(busId, sessionId)
+            attachedConnection?.let { hostManager.closeDevice(busId, it) }
             attachedBusId = null
+            attachedConnection = null
         }
-        try { socket.close() } catch (_: Exception) {}
-        onClientDisconnected(this)
+    }
+}
+
+/** Shared data plane. Both paths hand over the streams that read IMPORT, including any buffered bytes. */
+internal fun streamUrbs(
+    socket: Socket,
+    hostManager: UsbHostManager,
+    onPacketTransferred: (Long, Long) -> Unit,
+    input: DataInputStream,
+    output: DataOutputStream,
+    busId: String,
+    connection: UsbDeviceConnection,
+    current: () -> Boolean
+) {
+    val tag = "UsbIpStream"
+    val session = UrbSession(
+        busId = busId,
+        connection = connection,
+        hostManager = hostManager,
+        output = output,
+        onPacketTransferred = onPacketTransferred,
+        current = current,
+        onFatal = { runCatching { socket.close() }.onFailure { Log.w(tag, "USB stream close failed") } }
+    )
+
+    try {
+        while (current() && !socket.isClosed) {
+            val cmdCode = try {
+                input.readInt()
+            } catch (_: EOFException) {
+                break
+            } catch (_: SocketException) {
+                break
+            }
+
+            when (cmdCode) {
+                UsbIpConstants.USBIP_CMD_SUBMIT -> {
+                    val seqNum = input.readInt()
+                    val devId = input.readInt()
+                    val direction = input.readInt()
+                    val endpoint = input.readInt()
+                    val transferFlags = input.readInt()
+                    val bufferLength = input.readInt()
+                    if (bufferLength !in 0..(1024 * 1024)) {
+                        Log.w(tag, "URB submit rejected: bufferLength $bufferLength exceeds 1MB limit")
+                        break
+                    }
+                    val startFrame = input.readInt()
+                    val numPackets = input.readInt()
+                    if (!UsbIpServerWorker.isValidIsoPacketCount(numPackets)) {
+                        Log.w(tag, "URB submit rejected: invalid iso packet count $numPackets")
+                        break
+                    }
+                    val interval = input.readInt()
+                    val setup = ByteArray(8)
+                    input.readFully(setup)
+
+                    val cmd = com.usbanywhere.protocol.UsbIpCmdSubmit(
+                        command = cmdCode,
+                        seqNum = seqNum,
+                        devId = devId,
+                        direction = direction,
+                        endpoint = endpoint,
+                        transferFlags = transferFlags,
+                        transferBufferLength = bufferLength,
+                        startFrame = startFrame,
+                        numberOfPackets = numPackets,
+                        interval = interval,
+                        setup = setup
+                    )
+
+                    var outPayload: ByteArray? = null
+                    if (direction == UsbIpConstants.USBIP_DIR_OUT && bufferLength > 0) {
+                        outPayload = ByteArray(bufferLength)
+                        input.readFully(outPayload)
+                    }
+
+                    // ISO URBs carry an iso_packet_descriptor array after the payload;
+                    // it must be consumed or the stream desynchronizes.
+                    var isoDescriptors: ByteArray? = null
+                    if (numPackets in 1..UsbIpServerWorker.MAX_ISO_PACKETS) {
+                        isoDescriptors = ByteArray(numPackets * 16)
+                        input.readFully(isoDescriptors)
+                    }
+
+                    if (!current()) break
+                    session.submit(cmd, outPayload, isoDescriptors)
+                }
+                UsbIpConstants.USBIP_CMD_UNLINK -> {
+                    val seqNum = input.readInt()
+                    input.readInt() // devid
+                    input.readInt() // direction
+                    input.readInt() // ep
+                    val unlinkSeqNum = input.readInt()
+                    val padding = ByteArray(24)
+                    input.readFully(padding)
+                    if (!current()) break
+                    session.unlink(seqNum, unlinkSeqNum)
+                }
+                else -> {
+                    Log.w(tag, "Unknown URB command code: 0x${Integer.toHexString(cmdCode)}")
+                    break
+                }
+            }
+        }
+    } catch (e: Exception) {
+        Log.d(tag, "Streaming loop closed: ${e.message}")
+    } finally {
+        session.close(cleanShutdown = current())
     }
 }

@@ -74,7 +74,7 @@ import com.usbanywhere.theme.NeonGreen
 import com.usbanywhere.theme.SurfaceDark
 
 @Composable
-fun GamepadTesterTab() {
+fun GamepadTesterTab(showHandoff: Boolean = true) {
     val gamepadState by GamepadInputManager.gamepadState.collectAsStateWithLifecycle()
     val stats by GamepadInputManager.pollingStats.collectAsStateWithLifecycle()
     val isSimulating by GamepadInputManager.isSimulating.collectAsStateWithLifecycle()
@@ -108,7 +108,7 @@ fun GamepadTesterTab() {
         }
 
         // Sunshine Synergy & Auto-Handoff Card
-        item {
+        if (showHandoff) item {
             SunshineHandoffCard(
                 mode = handoffMode,
                 activeProvider = activeProvider?.id,

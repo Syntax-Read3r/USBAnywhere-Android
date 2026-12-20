@@ -191,4 +191,24 @@
     <string name="language_using_english">अंग्रेज़ी उपयोग में</string>
     <string name="language_switch_to_english">अंग्रेज़ी पर स्विच करें</string>
     <string name="language_switch_to_system">सिस्टम भाषा पर स्विच करें</string>
+
+    <!-- Secure Pairing v1 -->
+    <string name="secure_only">केवल सुरक्षित</string>
+    <string name="secure_legacy">पुराना USB/IP एन्क्रिप्टेड नहीं है। सुरक्षित मोड पुराने सत्र और खोज बंद कर देता है।</string>
+    <string name="secure_unsupported">Android 10+ और TLS 1.3 आवश्यक हैं</string>
+    <string name="secure_setup">दोनों विश्वसनीय स्क्रीन पर पूरे फ़िंगरप्रिंट मिलाएँ। Windows में फ़ोन को मंज़ूरी दें और सर्वर टैब में एक USB डिवाइस चुनें।</string>
+    <string name="secure_phone">फ़ोन</string>
+    <string name="secure_copy">SHA-256 कॉपी करें</string>
+    <string name="secure_pc">PC फ़िंगरप्रिंट</string>
+    <string name="secure_verified_check">मैंने पूरा PC फ़िंगरप्रिंट जाँच लिया है</string>
+    <string name="secure_approve">PC को मंज़ूरी दें</string>
+    <string name="secure_revoke">PC की मंज़ूरी हटाएँ</string>
+    <string name="secure_replace">फ़ोन की कुंजी बदलें और PC की मंज़ूरी हटाएँ</string>
+    <string name="secure_forget">USB चयन भूलें</string>
+    <string name="secure_paired">पेयर किया गया</string>
+    <string name="secure_connecting">कनेक्ट हो रहा है</string>
+    <string name="secure_verified">सत्यापित</string>
+    <string name="secure_failed">विफल। कुंजियाँ, घड़ी, TLS और पोर्ट 3243 जाँचें।</string>
+    <string name="secure_temporary">निकालने तक ही साझा करें</string>
+    <string name="secure_disable">पुराना मोड चालू करें और PC की मंज़ूरी हटाएँ</string>
 </resources>

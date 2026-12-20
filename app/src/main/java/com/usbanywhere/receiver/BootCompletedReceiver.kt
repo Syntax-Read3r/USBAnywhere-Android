@@ -19,7 +19,7 @@ class BootCompletedReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent?) {
-        if (intent == null) return
+        if (intent == null || !context.getSystemService(android.os.UserManager::class.java).isUserUnlocked) return
         val action = intent.action ?: return
 
         if (action == Intent.ACTION_BOOT_COMPLETED ||

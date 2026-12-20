@@ -32,6 +32,7 @@ class UrbSession(
     private val hostManager: UsbHostManager,
     private val output: DataOutputStream,
     private val onPacketTransferred: (packets: Long, bytes: Long) -> Unit,
+    private val current: () -> Boolean,
     private val onFatal: () -> Unit
 ) {
     companion object {
@@ -344,7 +345,7 @@ class UrbSession(
     // ---------------------------------------------------------------- submit
 
     fun submit(cmd: UsbIpCmdSubmit, outPayload: ByteArray?, isoDescriptors: ByteArray?) {
-        if (!running) return
+        if (!running || !current()) return
         if (cmd.endpoint == 0) {
             submitControl(cmd, outPayload)
             return
@@ -509,7 +510,8 @@ class UrbSession(
         }
         try {
             p.future = controlExecutor.submit {
-                if (pending[cmd.seqNum] !== p) return@submit // unlinked before it started
+                // Revocation can race a queued control request after it left the socket reader.
+                if (!running || !current() || pending[cmd.seqNum] !== p) return@submit
                 val result = runControl(cmd, outPayload)
                 if (pending.remove(cmd.seqNum, p)) {
                     if (result.first != UsbIpConstants.USBIP_STATUS_OK) {

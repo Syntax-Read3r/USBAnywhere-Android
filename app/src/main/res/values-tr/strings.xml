@@ -191,4 +191,24 @@
     <string name="language_using_english">İngilizce kullanılıyor</string>
     <string name="language_switch_to_english">İngilizceye geç</string>
     <string name="language_switch_to_system">Sistem diline geç</string>
+
+    <!-- Secure Pairing v1 -->
+    <string name="secure_only">Yalnızca güvenli</string>
+    <string name="secure_legacy">Eski USB/IP şifrelenmez. Güvenli mod eski oturumları ve keşfi durdurur.</string>
+    <string name="secure_unsupported">Android 10+ ve TLS 1.3 gerekir</string>
+    <string name="secure_setup">Güvendiğiniz ekranlarda iki parmak izinin tamamını karşılaştırın. Windows’ta telefonu onaylayın ve Sunucu sekmesinden bir USB aygıtı seçin.</string>
+    <string name="secure_phone">Telefon</string>
+    <string name="secure_copy">SHA-256 kopyala</string>
+    <string name="secure_pc">Bilgisayar parmak izi</string>
+    <string name="secure_verified_check">Bilgisayar parmak izinin tamamını doğruladım</string>
+    <string name="secure_approve">Bilgisayarı onayla</string>
+    <string name="secure_revoke">Bilgisayar iznini kaldır</string>
+    <string name="secure_replace">Telefon anahtarını değiştir ve bilgisayar iznini kaldır</string>
+    <string name="secure_forget">USB seçimini unut</string>
+    <string name="secure_paired">Eşleştirildi</string>
+    <string name="secure_connecting">Bağlanıyor</string>
+    <string name="secure_verified">Doğrulandı</string>
+    <string name="secure_failed">Hata. Anahtarları, saati, TLS ve 3243 bağlantı noktasını kontrol edin.</string>
+    <string name="secure_temporary">Çıkarılana kadar paylaş</string>
+    <string name="secure_disable">Eski modu aç ve bilgisayar iznini kaldır</string>
 </resources>

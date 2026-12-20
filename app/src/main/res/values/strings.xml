@@ -192,4 +192,24 @@
     <string name="language_using_english">Using English</string>
     <string name="language_switch_to_english">Switch to English</string>
     <string name="language_switch_to_system">Switch to system language</string>
+
+    <!-- Secure Pairing v1 -->
+    <string name="secure_only">Secure only</string>
+    <string name="secure_legacy">Legacy USB/IP is unencrypted. Enable Secure only to stop legacy sessions and discovery.</string>
+    <string name="secure_unsupported">Requires Android 10+ and TLS 1.3</string>
+    <string name="secure_setup">Compare both full fingerprints on the trusted screens. Approve the phone on Windows, then select one USB device on the Server tab.</string>
+    <string name="secure_phone">Phone</string>
+    <string name="secure_copy">Copy SHA-256</string>
+    <string name="secure_pc">PC fingerprint</string>
+    <string name="secure_verified_check">I verified the full PC fingerprint</string>
+    <string name="secure_approve">Approve PC</string>
+    <string name="secure_revoke">Revoke PC</string>
+    <string name="secure_replace">Replace phone key and revoke PC</string>
+    <string name="secure_forget">Forget USB selection</string>
+    <string name="secure_paired">Paired</string>
+    <string name="secure_connecting">Connecting</string>
+    <string name="secure_verified">Verified</string>
+    <string name="secure_failed">Failed. Check the keys, clock, TLS and port 3243.</string>
+    <string name="secure_temporary">Share only while plugged in</string>
+    <string name="secure_disable">Enable legacy mode and revoke PC</string>
 </resources>

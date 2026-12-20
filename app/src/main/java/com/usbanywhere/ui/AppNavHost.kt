@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.usbanywhere.theme.DeepDarkBg
 import com.usbanywhere.theme.ElectricBlue
 import com.usbanywhere.theme.NeonCyan
@@ -75,6 +76,7 @@ fun AppNavHost(
     clientViewModel: ClientViewModel = viewModel(),
     settingsViewModel: SettingsViewModel = viewModel()
 ) {
+    val policy by settingsViewModel.pairing.state.collectAsStateWithLifecycle()
     var selectedTab by remember { mutableIntStateOf(0) }
     var focusedTab by remember { mutableIntStateOf(-1) }
 
@@ -149,6 +151,7 @@ fun AppNavHost(
                 contentColor = Color.White
             ) {
                 AppTab.values().forEachIndexed { index, tab ->
+                    if (tab == AppTab.CLIENT && policy.secure) return@forEachIndexed
                     val isFocused = focusedTab == index
                     val isSelected = selectedTab == index
                     val tabTitle = stringResource(tab.titleRes)
@@ -196,8 +199,8 @@ fun AppNavHost(
         ) {
             when (selectedTab) {
                 0 -> ServerTab(viewModel = serverViewModel)
-                1 -> ClientTab(viewModel = clientViewModel)
-                2 -> GamepadTesterTab()
+                1 -> if (!policy.secure) ClientTab(viewModel = clientViewModel)
+                2 -> GamepadTesterTab(showHandoff = !policy.secure)
                 3 -> SettingsTab(viewModel = settingsViewModel)
             }
         }

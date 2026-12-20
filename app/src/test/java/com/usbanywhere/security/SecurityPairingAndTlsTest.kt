@@ -13,14 +13,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.ByteArrayInputStream
-import java.math.BigInteger
 import java.net.HttpURLConnection
 import java.net.URL
-import java.security.KeyPairGenerator
-import java.security.cert.CertificateException
-import java.security.cert.X509Certificate
-import javax.net.ssl.X509TrustManager
 
 class SecurityPairingAndTlsTest {
 
@@ -112,9 +106,11 @@ class SecurityPairingAndTlsTest {
     }
 
     @Test
-    fun tlsPinContextRejectsMismatchedCertificate() {
-        val ctx = TlsSocketFactoryHelper.createPinnedTlsContext("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
-        assertNotNull(ctx)
-        assertEquals("TLS", ctx.protocol)
+    fun acceptsOnlyCompletePublicFingerprints() {
+        val pin = "abcd1234".repeat(8)
+        assertEquals(pin, TlsSocketFactoryHelper.normalize(pin.uppercase().chunked(2).joinToString(": ")))
+        for (value in listOf("", " ", "123456", "UA2:$pin", pin.drop(1), pin + "a", pin + "\n", "g" + pin.drop(1))) {
+            assertNull(TlsSocketFactoryHelper.normalize(value))
+        }
     }
 }

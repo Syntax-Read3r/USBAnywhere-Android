@@ -9,6 +9,10 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
@@ -19,7 +23,12 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.usbanywhere.MainActivity
 import com.usbanywhere.data.ServerRuntimeStats
-import com.usbanywhere.protocol.UsbIpConstants
+import com.usbanywhere.data.AppPreferences
+import com.usbanywhere.security.TlsSocketFactoryHelper
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.SupervisorJob
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -63,6 +72,23 @@ class UsbIpServerService : Service() {
 
         @Volatile private var hostManager: UsbHostManager? = null
 
+        @Volatile private var current: UsbIpServerService? = null
+        internal fun stopForPolicyChange() {
+            current?.let {
+                it.stopServer()
+                it.stopSelf()
+            }
+        }
+
+        internal fun closeSessions() {
+            current?.secureServer?.disconnectAll()
+        }
+
+        internal fun disconnect(bus: String) {
+            current?.secureServer?.disconnect(bus)
+            current?.sessionRegistry?.disconnect(bus)
+        }
+
         fun startService(context: Context) {
             val intent = Intent(context, UsbIpServerService::class.java).apply {
                 action = ACTION_START
@@ -82,6 +108,10 @@ class UsbIpServerService : Service() {
         }
     }
 
+    private val pairing by lazy { AppPreferences.pairing(this) }
+    @Volatile private var generation = 0L
+    @Volatile private var secureServer: SecureUsbServer? = null
+    private val controlClients = ConcurrentHashMap.newKeySet<Socket>()
     private var serverSocket: ServerSocket? = null
     private var acceptJob: Job? = null
     private var statsJob: Job? = null
@@ -93,8 +123,9 @@ class UsbIpServerService : Service() {
     private var nsdManager: NsdManager? = null
     private var registrationListener: NsdManager.RegistrationListener? = null
 
-    private val serviceScope = CoroutineScope(Dispatchers.IO)
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
 
@@ -111,6 +142,7 @@ class UsbIpServerService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        current = this
         createNotificationChannel()
         hostManager = UsbHostManager.get(applicationContext)
     }
@@ -123,6 +155,7 @@ class UsbIpServerService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_START, null -> {
+                if (acceptJob != null) return START_STICKY
                 startForegroundNotification()
                 acquireLocks()
                 startServer()
@@ -132,8 +165,9 @@ class UsbIpServerService : Service() {
     }
 
     override fun onDestroy() {
-        stopServer()
-        releaseLocks()
+        if (current === this) current = null
+        stopServer(_serverStats.value.lastError)
+        serviceScope.cancel()
         super.onDestroy()
     }
 
@@ -164,7 +198,8 @@ class UsbIpServerService : Service() {
 
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.notif_server_active_title))
-            .setContentText(getString(R.string.notif_server_active_text, UsbIpConstants.DEFAULT_PORT))
+            .setContentText(if (pairing.state.value.secure) getString(R.string.secure_only) + " · TLS 1.3 · 3243"
+                else getString(R.string.notif_server_active_text, AppPreferences.getServerPort(this)))
             .setSmallIcon(android.R.drawable.stat_sys_upload)
             .setContentIntent(pendingIntent)
             .setOngoing(true)
@@ -198,16 +233,28 @@ class UsbIpServerService : Service() {
     }
 
     private fun releaseLocks() {
-        try {
-            wakeLock?.let { if (it.isHeld) it.release() }
-            wakeLock = null
-            wifiLock?.let { if (it.isHeld) it.release() }
-            wifiLock = null
-        } catch (_: Exception) {}
+        runCatching { wakeLock?.let { if (it.isHeld) it.release() } }
+            .onFailure { Log.w(TAG, "Could not release wake lock") }
+        wakeLock = null
+        runCatching { wifiLock?.let { if (it.isHeld) it.release() } }
+            .onFailure { Log.w(TAG, "Could not release Wi-Fi lock") }
+        wifiLock = null
+    }
+
+    private fun watchWifi(server: SecureUsbServer) {
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onLost(network: Network) {
+                // A sleeping peer may never send FIN. Release the claim before a fresh IMPORT.
+                server.disconnectAll()
+            }
+        }
+        val request = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
+        getSystemService(ConnectivityManager::class.java).registerNetworkCallback(request, callback)
+        networkCallback = callback
     }
 
     private fun resolveBindInetAddress(): java.net.InetAddress? {
-        val raw = com.usbanywhere.data.AppPreferences.getBindAddress(applicationContext).trim()
+        val raw = AppPreferences.getBindAddress(applicationContext).trim()
         if (raw.isEmpty() || raw == "0.0.0.0") return null
         return try {
             java.net.InetAddress.getByName(raw)
@@ -226,59 +273,113 @@ class UsbIpServerService : Service() {
         }
     }
 
-    private fun startServer() {
-        if (serverSocket != null && !serverSocket!!.isClosed) return
+    private fun packet(packets: Long, bytes: Long) {
+        totalPackets.addAndGet(packets)
+        totalBytes.addAndGet(bytes)
+    }
 
+    @Synchronized
+    private fun startServer() {
+        val run = ++generation
+        val secure = pairing.state.value.secure
         acceptJob = serviceScope.launch {
             try {
-                val port = com.usbanywhere.data.AppPreferences.getServerPort(applicationContext)
-                val bindAddr = resolveBindInetAddress()
-                val socket = openBoundServerSocket(port, bindAddr)
+                if (secure) startSecure(run) else startLegacy(run)
+            } catch (e: Exception) {
+                if (run == generation && isActive) {
+                    Log.e(TAG, "Listener stopped (${e.javaClass.simpleName})")
+                    serviceScope.launch(Dispatchers.Main) {
+                        if (run == generation) {
+                            stopServer(getString(if (secure) R.string.secure_failed else R.string.server_status_stopped))
+                            stopSelf()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun startSecure(run: Long) {
+        val identity = checkNotNull(pairing.identity())
+        val pc = checkNotNull(pairing.state.value.pc)
+        check(pairing.state.value.trusts(identity.pin, pc))
+        // The generation changes before any peer trust mutation. Keep the per-URB check cheap.
+        val trusted = { run == generation && pairing.state.value.pc == pc }
+        check(trusted())
+        val bind = AppPreferences.secureBindAddress(this).takeUnless { it.isEmpty() || it == "0.0.0.0" }
+            ?.let { java.net.InetAddress.getByName(it) }
+        // A configured interface must never widen to a wildcard on bind failure.
+        var attempt = 0
+        val listener = ServerSocket()
+        try {
+            listener.reuseAddress = true
+            while (trusted()) {
+                try {
+                    listener.bind(java.net.InetSocketAddress(bind, TlsSocketFactoryHelper.TLS_PORT), 8)
+                    break
+                } catch (e: java.net.BindException) {
+                    if (attempt >= 3) throw e
+                    delay(500L shl attempt++)
+                }
+            }
+            check(trusted() && listener.isBound)
+            val backend = AndroidUsbBackend(UsbHostManager.get(applicationContext), pc, trusted, ::packet)
+            val server = SecureUsbServer(listener, identity, pc, trusted, backend) { phase, clients ->
+                _serverStats.update { stats ->
+                    if (trusted()) stats.copy(securePhase = phase, activeClientsCount = clients) else stats
+                }
+            }
+            synchronized(this) {
+                check(trusted())
+                secureServer = server
+                watchWifi(server)
+                listening(run, bind?.hostAddress, TlsSocketFactoryHelper.TLS_PORT, SecurePhase.PAIRED)
+            }
+            server.serve()
+            check(!trusted())
+        } finally {
+            listener.close()
+        }
+    }
+
+    private fun listening(run: Long, address: String?, port: Int, phase: SecurePhase? = null) {
+        _serverStats.value = ServerRuntimeStats(
+            isRunning = true, listeningIp = address ?: getLocalIpAddress(), listeningPort = port, securePhase = phase
+        )
+        startStatsMonitor(run, address)
+    }
+
+    private fun startLegacy(run: Long) {
+        UsbHostManager.get(applicationContext).refreshDevices()
+        val port = AppPreferences.getServerPort(applicationContext)
+        val bindAddr = resolveBindInetAddress()
+        openBoundServerSocket(port, bindAddr).use { socket ->
+            synchronized(this) {
+                if (run != generation || pairing.state.value.secure) return
                 serverSocket = socket
-                val localIp = bindAddr?.hostAddress ?: getLocalIpAddress()
-
-                _serverStats.value = ServerRuntimeStats(
-                    isRunning = true,
-                    listeningIp = localIp,
-                    listeningPort = port,
-                    activeClientsCount = 0
-                )
-                Log.i(TAG, "USBAnywhere USB/IP Server started on $localIp:$port")
-
-                // Start mDNS, UDP discovery, and TCP 3241 control responders in parallel
                 registerNsdService(port)
-                startUdpResponder()
-                startTcpControlResponder()
-                startStatsMonitor(localIp)
-
-                while (isActive && !socket.isClosed) {
-                    val clientSocket: Socket = socket.accept()
-                    Log.i(TAG, "Accepted connection from ${clientSocket.inetAddress}")
-
+                startUdpResponder(run)
+                startTcpControlResponder(run)
+                listening(run, bindAddr?.hostAddress, port)
+            }
+            while (run == generation) {
+                val client = socket.accept()
+                synchronized(this) {
+                    if (run != generation) {
+                        client.close()
+                        return
+                    }
                     val worker = UsbIpServerWorker(
-                        socket = clientSocket,
-                        hostManager = UsbHostManager.get(applicationContext),
-                        onPacketTransferred = { packets, bytes ->
-                            totalPackets.addAndGet(packets)
-                            totalBytes.addAndGet(bytes)
+                        client, UsbHostManager.get(applicationContext), ::packet,
+                        {
+                            activeWorkers.remove(it)
+                            if (generation == run) updateClientCount()
                         },
-                        onClientDisconnected = { deadWorker ->
-                            activeWorkers.remove(deadWorker)
-                            updateClientCount()
-                        },
-                        sessionRegistry = sessionRegistry
+                        sessionRegistry
                     )
                     activeWorkers.add(worker)
                     updateClientCount()
-                    Thread(worker, "UsbIpWorker-${clientSocket.inetAddress}").start()
-                }
-            } catch (e: Exception) {
-                if (isActive) {
-                    Log.e(TAG, "Server socket error: ${e.message}")
-                    _serverStats.value = _serverStats.value.copy(
-                        isRunning = false,
-                        lastError = e.message
-                    )
+                    serviceScope.launch { worker.run() }
                 }
             }
         }
@@ -327,12 +428,18 @@ class UsbIpServerService : Service() {
         registrationListener = null
     }
 
-    private fun startUdpResponder() {
+    private fun startUdpResponder(run: Long) {
         udpResponderJob?.cancel()
         udpResponderJob = serviceScope.launch {
             try {
                 val socket = DatagramSocket(DISCOVERY_PORT)
-                udpResponderSocket = socket
+                synchronized(this@UsbIpServerService) {
+                    if (run != generation) {
+                        socket.close()
+                        return@launch
+                    }
+                    udpResponderSocket = socket
+                }
                 val buffer = ByteArray(1024)
                 val packet = DatagramPacket(buffer, buffer.size)
                 val serverName = "USBANYWHERE_SERVER:${Build.MODEL}"
@@ -342,7 +449,7 @@ class UsbIpServerService : Service() {
                     try {
                         socket.receive(packet)
                         val receivedStr = String(packet.data, 0, packet.length).trim()
-                        if (receivedStr == PROBE_MESSAGE) {
+                        if (run == generation && receivedStr == PROBE_MESSAGE) {
                             val replyPacket = DatagramPacket(
                                 responseBytes,
                                 responseBytes.size,
@@ -383,18 +490,27 @@ class UsbIpServerService : Service() {
         return b.size == 4 && (b[0].toInt() and 0xFF) == 100 && (b[1].toInt() and 0xC0) == 0x40
     }
 
-    private fun startTcpControlResponder() {
+    private fun startTcpControlResponder(run: Long) {
         tcpControlJob?.cancel()
         tcpControlJob = serviceScope.launch {
             try {
                 val ctrlSocket = openBoundServerSocket(DISCOVERY_PORT, resolveBindInetAddress())
-                tcpControlSocket = ctrlSocket
+                synchronized(this@UsbIpServerService) {
+                    if (run != generation) {
+                        ctrlSocket.close()
+                        return@launch
+                    }
+                    tcpControlSocket = ctrlSocket
+                }
                 while (isActive && !ctrlSocket.isClosed) {
                     val client = try { ctrlSocket.accept() } catch (_: Exception) { break }
-                    launch {
+                    controlClients.add(client)
+                    if (run != generation) client.close()
+                    launch control@{
                         try {
                             client.soTimeout = 2500
                             val line = client.getInputStream().bufferedReader(Charsets.UTF_8).readLine()?.trim() ?: ""
+                            if (generation != run || pairing.state.value.secure) return@control
                             val parts = line.split(" ", limit = 2)
                             val cmd = parts.firstOrNull()?.uppercase() ?: ""
                             val arg = parts.getOrNull(1)?.trim() ?: ""
@@ -416,7 +532,7 @@ class UsbIpServerService : Service() {
                                             .put("server_name", hostName)
                                             .put("token", vr.controlToken)
                                             .put("control_token", vr.controlToken)
-                                            .put("tls_port", com.usbanywhere.security.TlsSocketFactoryHelper.TLS_PORT)
+                                            .put("tls_port", 0)
                                             .put("tls_fingerprint", "")
                                             .toString()
                                     }
@@ -487,7 +603,8 @@ class UsbIpServerService : Service() {
                             out.flush()
                         } catch (_: Exception) {
                         } finally {
-                            try { client.close() } catch (_: Exception) {}
+                            controlClients.remove(client)
+                            client.close()
                         }
                     }
                 }
@@ -497,7 +614,7 @@ class UsbIpServerService : Service() {
         }
     }
 
-    private fun startStatsMonitor(ip: String) {
+    private fun startStatsMonitor(run: Long, address: String?) {
         statsJob?.cancel()
         statsJob = serviceScope.launch {
             while (isActive) {
@@ -511,22 +628,20 @@ class UsbIpServerService : Service() {
                 lastPacketCount = currentPackets
                 lastStatsTimestamp = now
 
-                _serverStats.value = _serverStats.value.copy(
-                    isRunning = true,
-                    listeningIp = ip,
-                    activeClientsCount = activeWorkers.size,
-                    totalPacketsSent = currentPackets,
-                    totalBytesSent = totalBytes.get(),
-                    currentPollingRateHz = hz
-                )
+                _serverStats.update { stats ->
+                    if (run != generation) stats else stats.copy(
+                        listeningIp = address ?: getLocalIpAddress(),
+                        totalPacketsSent = currentPackets,
+                        totalBytesSent = totalBytes.get(),
+                        currentPollingRateHz = hz
+                    )
+                }
             }
         }
     }
 
     private fun updateClientCount() {
-        _serverStats.value = _serverStats.value.copy(
-            activeClientsCount = activeWorkers.size
-        )
+        _serverStats.update { if (it.securePhase == null) it.copy(activeClientsCount = activeWorkers.size) else it }
     }
 
     private fun removeForegroundNotification() {
@@ -542,16 +657,24 @@ class UsbIpServerService : Service() {
         } catch (_: Exception) {}
     }
 
-    private fun stopServer() {
+    @Synchronized
+    private fun stopServer(error: String? = null) {
+        // Invalidate late accepts before closing listeners, including handshakes and idle controls.
+        ++generation
+        networkCallback?.let {
+            runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) }
+                .onFailure { Log.w(TAG, "Could not unregister Wi-Fi callback") }
+        }
+        networkCallback = null
+        secureServer?.close()
+        secureServer = null
+        controlClients.forEach { it.close() }
+        controlClients.clear()
         unregisterNsdService()
         stopUdpResponder()
-        tcpControlJob?.cancel()
         tcpControlJob = null
-        try {
-            tcpControlSocket?.close()
-        } catch (_: Exception) {}
-        tcpControlSocket = null
         acceptJob?.cancel()
+        acceptJob = null
         statsJob?.cancel()
         for (w in activeWorkers) {
             w.close()
@@ -567,6 +690,7 @@ class UsbIpServerService : Service() {
 
         _serverStats.value = ServerRuntimeStats(
             isRunning = false,
+            lastError = error,
             listeningIp = "0.0.0.0",
             activeClientsCount = 0
         )

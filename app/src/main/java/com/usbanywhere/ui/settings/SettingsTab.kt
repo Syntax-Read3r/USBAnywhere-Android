@@ -91,6 +91,7 @@ import com.usbanywhere.theme.SurfaceDark
 
 @Composable
 fun SettingsTab(viewModel: SettingsViewModel) {
+    val policy by viewModel.pairing.state.collectAsStateWithLifecycle()
     val esports8000Hz by viewModel.isEsports8000HzEnabled.collectAsStateWithLifecycle()
     val keepAwake by viewModel.isKeepAwakeEnabled.collectAsStateWithLifecycle()
     val oledDimMode by viewModel.isOledDimModeEnabled.collectAsStateWithLifecycle()
@@ -137,6 +138,8 @@ fun SettingsTab(viewModel: SettingsViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        item { SecurePairingCard(viewModel) }
+
         // Section: Esports & Performance Tuning
         item {
             Text(
@@ -368,33 +371,35 @@ fun SettingsTab(viewModel: SettingsViewModel) {
                 border = androidx.compose.foundation.BorderStroke(1.dp, CardBorder)
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
-                    PortSettingRow(
-                        icon = Icons.Default.Lan,
-                        iconColor = NeonCyan,
-                        title = stringResource(R.string.settings_usbip_port_title),
-                        subtitle = stringResource(R.string.settings_usbip_port_subtitle),
-                        port = serverPort,
-                        defaultPort = com.usbanywhere.data.AppPreferences.DEFAULT_SERVER_PORT,
-                        onReset = { viewModel.setServerPort(com.usbanywhere.data.AppPreferences.DEFAULT_SERVER_PORT) }
-                    )
+                    if (!policy.secure) {
+                        PortSettingRow(
+                            icon = Icons.Default.Lan,
+                            iconColor = NeonCyan,
+                            title = stringResource(R.string.settings_usbip_port_title),
+                            subtitle = stringResource(R.string.settings_usbip_port_subtitle),
+                            port = serverPort,
+                            defaultPort = com.usbanywhere.data.AppPreferences.DEFAULT_SERVER_PORT,
+                            onReset = { viewModel.setServerPort(com.usbanywhere.data.AppPreferences.DEFAULT_SERVER_PORT) }
+                        )
 
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(CardBorder))
-                    Spacer(modifier = Modifier.height(14.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(CardBorder))
+                        Spacer(modifier = Modifier.height(14.dp))
 
-                    PortSettingRow(
-                        icon = Icons.Default.Router,
-                        iconColor = ElectricBlue,
-                        title = stringResource(R.string.settings_sunshine_port_title),
-                        subtitle = stringResource(R.string.settings_sunshine_port_subtitle),
-                        port = sunshinePort,
-                        defaultPort = com.usbanywhere.data.AppPreferences.DEFAULT_SUNSHINE_PORT,
-                        onReset = { viewModel.setSunshinePort(com.usbanywhere.data.AppPreferences.DEFAULT_SUNSHINE_PORT) }
-                    )
+                        PortSettingRow(
+                            icon = Icons.Default.Router,
+                            iconColor = ElectricBlue,
+                            title = stringResource(R.string.settings_sunshine_port_title),
+                            subtitle = stringResource(R.string.settings_sunshine_port_subtitle),
+                            port = sunshinePort,
+                            defaultPort = com.usbanywhere.data.AppPreferences.DEFAULT_SUNSHINE_PORT,
+                            onReset = { viewModel.setSunshinePort(com.usbanywhere.data.AppPreferences.DEFAULT_SUNSHINE_PORT) }
+                        )
 
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(CardBorder))
-                    Spacer(modifier = Modifier.height(14.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(CardBorder))
+                        Spacer(modifier = Modifier.height(14.dp))
+                    }
 
                     var bindInput by remember(bindAddress) { mutableStateOf(bindAddress) }
                     Text(
@@ -533,7 +538,8 @@ fun SettingsTab(viewModel: SettingsViewModel) {
         }
 
         // Section: WAN Mesh & Tailscale
-        item {
+        if (!policy.secure) item {
+            Text(stringResource(R.string.secure_legacy), color = Color.LightGray)
             WanMeshCard()
         }
 
@@ -543,7 +549,7 @@ fun SettingsTab(viewModel: SettingsViewModel) {
         }
 
         // Section: Remembered USB Devices
-        item {
+        if (!policy.secure) item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -577,7 +583,7 @@ fun SettingsTab(viewModel: SettingsViewModel) {
             }
         }
 
-        item {
+        if (!policy.secure) item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -933,8 +939,8 @@ fun WanMeshCard() {
             host = host,
             port = 3240,
             serverName = "USBAnywhere-Android",
-            isTlsEnabled = true,
-            tlsPort = 3243,
+            isTlsEnabled = false,
+            tlsPort = 0,
             pairingCode = pairingCode,
             tlsFingerprint = ""
         ).toUa2Token()

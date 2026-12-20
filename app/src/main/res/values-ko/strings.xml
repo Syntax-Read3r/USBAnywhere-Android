@@ -191,4 +191,24 @@
     <string name="language_using_english">영어 사용</string>
     <string name="language_switch_to_english">영어로 전환</string>
     <string name="language_switch_to_system">시스템 언어로 전환</string>
+
+    <!-- Secure Pairing v1 -->
+    <string name="secure_only">보안 연결만</string>
+    <string name="secure_legacy">기존 USB/IP는 암호화되지 않습니다. 보안 모드에서는 기존 세션과 검색이 중지됩니다.</string>
+    <string name="secure_unsupported">Android 10 이상 및 TLS 1.3 필요</string>
+    <string name="secure_setup">신뢰하는 화면에서 양쪽 지문 전체를 비교하세요. Windows에서 휴대폰을 승인한 후 서버 탭에서 USB 기기 하나를 선택하세요.</string>
+    <string name="secure_phone">휴대폰</string>
+    <string name="secure_copy">SHA-256 복사</string>
+    <string name="secure_pc">PC 지문</string>
+    <string name="secure_verified_check">PC 지문 전체를 확인했습니다</string>
+    <string name="secure_approve">PC 승인</string>
+    <string name="secure_revoke">PC 승인 취소</string>
+    <string name="secure_replace">휴대폰 키 교체 및 PC 승인 취소</string>
+    <string name="secure_forget">USB 선택 지우기</string>
+    <string name="secure_paired">페어링됨</string>
+    <string name="secure_connecting">연결 중</string>
+    <string name="secure_verified">인증됨</string>
+    <string name="secure_failed">실패. 키, 시계, TLS 및 포트 3243을 확인하세요.</string>
+    <string name="secure_temporary">뽑을 때까지만 공유</string>
+    <string name="secure_disable">기존 모드 사용 및 PC 승인 취소</string>
 </resources>
