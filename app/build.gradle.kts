@@ -4,15 +4,18 @@ plugins {
   alias(libs.plugins.kotlin.serialization)
 }
 
+val pairingPreview = providers.gradleProperty("pairingPreview").orNull == "true"
+
 android {
     namespace = "com.usbanywhere"
     compileSdk = 37
     defaultConfig {
-        applicationId = "com.usbanywhere"
+        applicationId = if (pairingPreview) "com.usbanywhere.preview" else "com.usbanywhere"
+        manifestPlaceholders["appLabel"] = if (pairingPreview) "USBAnywhere Pairing Preview" else "@string/app_name"
         minSdk = 26
         targetSdk = 36
-        versionCode = 16
-        versionName = "3.6.0"
+        versionCode = if (pairingPreview) 17 else 16
+        versionName = if (pairingPreview) "3.7.0-preview.1" else "3.6.0"
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
         }
@@ -52,7 +55,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             val releaseSigning = signingConfigs.findByName("release")
-            if (releaseSigning?.storeFile?.exists() == true) {
+            if (!pairingPreview && releaseSigning?.storeFile?.exists() == true) {
                 signingConfig = releaseSigning
             }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

@@ -1,0 +1,56 @@
+name: Android Secure Pairing preview
+on:
+  push:
+    branches: [feature/secure-pairing]
+    paths: ['.github/workflows/pairing-preview.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: github.repository == 'Syntax-Read3r/USBAnywhere-Android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare Android tools
+        run: |
+          sdkmanager "platforms;android-37" "build-tools;36.0.0" "cmake;3.22.1" "ndk;28.2.13676358"
+          chmod +x gradlew
+      - name: Test, lint and assemble the isolated preview
+        run: ./gradlew -PpairingPreview=true test lintDebug assembleRelease --no-daemon --console=plain
+      - name: Sign and verify the preview APK
+        env:
+          PREVIEW_SIGNER: ${{ secrets.PAIRING_PREVIEW_SIGNER }}
+        run: |
+          set -euo pipefail
+          umask 077
+          signer=$(mktemp -d)
+          trap 'rm -f "$signer/key.der" "$signer/cert.der" && rmdir "$signer"' EXIT
+          test -n "$PREVIEW_SIGNER"
+          jq -er .key <<< "$PREVIEW_SIGNER" | base64 -d > "$signer/key.der"
+          jq -er .cert <<< "$PREVIEW_SIGNER" | base64 -d > "$signer/cert.der"
+          unset PREVIEW_SIGNER
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          apk=USBAnywhere-Android-3.7.0-preview.1.apk
+          "$tools/apksigner" sign --key "$signer/key.der" --cert "$signer/cert.der" --out "$apk" app/build/outputs/apk/release/app-release-unsigned.apk
+          "$tools/apksigner" verify --verbose "$apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='com.usbanywhere.preview' versionCode='17' versionName='3.7.0-preview.1'" "$RUNNER_TEMP/badging.txt"
+          grep -F "launchable-activity: name='com.usbanywhere.MainActivity'" "$RUNNER_TEMP/badging.txt"
+          sha256sum "$apk" | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: android-preview
+          path: |
+            USBAnywhere-Android-3.7.0-preview.1.apk
+            SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
