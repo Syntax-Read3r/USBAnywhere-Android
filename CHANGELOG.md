@@ -1,5 +1,14 @@
 # CHANGELOG - USBAnywhere Android
 
+## [Unreleased] — 3.7.0
+
+### Added
+- [Secure Pairing v1](docs/secure-pairing.md) for Android 10+ and the companion Windows secure profile. Secure only requires mutually authenticated TLS 1.3, reciprocal certificate pins and local approval of a single USB device.
+- Keystore identity management, PC revocation, exact replug matching, translated controls and a hardware-free Windows interoperability check.
+
+### Changed
+- Entering Secure only closes plaintext listeners, probes and handoff. Legacy six-digit pairing and WAN tokens no longer advertise an unavailable TLS endpoint. Existing Android 8+ legacy mode remains available separately.
+
 ## [3.6.0] - 2026-12-16
 
 ### Added & Updated
@@ -54,7 +63,7 @@
 
 ### Added
 - **Zero-Config `UA2:` Tokens, 6-Digit Pairing & Certificate-Pinned TLS (`WanPairingToken`, `PairingCodeManager`, `TlsSocketFactoryHelper`)**:
-  - Added ephemeral 6-digit pairing codes (5-minute TTL, 5-attempt lockout) in `WanMeshCard`, `PAIR <code>` control handler, `BindAddress` listener scoping, and `createPinnedTlsContext` SHA-256 verification.
+  - Added ephemeral 6-digit pairing codes (5-minute TTL, 5-attempt lockout) in `WanMeshCard`, `PAIR <code>` control handler, `BindAddress` listener scoping, and a `createPinnedTlsContext` helper. The legacy Android listener used plaintext.
 - **Multi-Provider Streaming Handoff & Per-Device Policies (`SunshineHandoffManager`, `SunshineHandoffServer`, `ServerTab`)**:
   - Extended webhook & UI badge support to **Sunshine, Apollo, Vibeshine, Vibepollo, Parsec, and Steam Remote Play** (`?provider=...`), plus per-device `DeviceHandoffPolicy` (`Local` / `Stream Only` / `Always PC`).
 - **One-Click SHA-256 GitHub Releases Updater (`AndroidUpdateChecker`) & Updated 8-Layer Adaptive Icon**.

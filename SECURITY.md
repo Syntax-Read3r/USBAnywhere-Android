@@ -13,7 +13,8 @@
 ## Security Model
 - **Non-Intrusive Components**: `BootCompletedReceiver` and `UsbAttachedReceiver` are disabled by default and opt-in only.
 - **Rootless OTG Mediation**: Uses standard Android `UsbManager` user-space permissions (with `horizonos.permission.USB_CAMERA` runtime gating on Meta Quest / Horizon OS and `CAMERA` on Android 10+ for `USB_CLASS_VIDEO` UVC devices).
-- **Control Plane `busId` Validation & Pairing Lockout (`v3.5.0`)**: `UsbIpServerService` enforces strict `busId` format validation (`^\d+-[\d.]+$`) on `BIND`/`UNBIND`, 5-minute TTL / 5-attempt lockout on 6-digit `PAIR` codes, and certificate-pinned TLS.
+- [Secure Pairing v1](docs/secure-pairing.md) requires TLS 1.3, explicit reciprocal certificate approval and a local USB grant. Both endpoints can access USB data. Treat the paired PC as physically connected to the device.
+- **Control Plane `busId` Validation & Pairing Lockout (`v3.5.0`)**: `UsbIpServerService` enforces strict `busId` format validation (`^\d+-[\d.]+$`) on `BIND`/`UNBIND`, 5-minute TTL / 5-attempt lockout on 6-digit `PAIR` codes. Legacy control and USB/IP use plaintext. A code or QR token provides no transport security.
 - **Sunshine Webhook Hardening (`v3.4.0+`)**: `SunshineHandoffServer` enforces strict HTTP header size bounds and optional token authentication (`X-USBAnywhere-Token` / `Authorization: Bearer`) on port `3242`.
 - **Backup Disabled / Hardened**: Sensitive runtime preferences are excluded from cloud backup.
 

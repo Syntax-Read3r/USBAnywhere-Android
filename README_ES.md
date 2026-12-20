@@ -23,13 +23,19 @@
 [![UI](https://img.shields.io/badge/UI-Jetpack%20Compose%20Material%203-purple.svg)](https://developer.android.com/jetpack/compose)
 [![Protocolo](https://img.shields.io/badge/Protocolo-USB%2FIP%20(Borrador%20RFC)-orange.svg)](https://docs.kernel.org/usb/usbip_protocol.html)
 [![Licencia](https://img.shields.io/badge/Licencia-GPL--3.0-red.svg)](LICENSE)
-[![Pruebas](https://img.shields.io/badge/Pruebas-45%2F45%20Superadas-brightgreen.svg)]()
-[![Tamaño APK](https://img.shields.io/badge/Tamaño%20APK-2.07%20MB%20(90%25%20Reducido)-success.svg)]()
 
 > **¿Por qué conformarte con 1 dispositivo en la edición gratuita o pagar 49,00 $ por servidor?**  
 > **USBAnywhere Android** es el motor USB-over-IP libre y definitivo para móviles, tablets y **Android TV / Google TV (Nvidia Shield)**. Se integra de forma nativa en la **Suite USBAnywhere**, permitiendo tunelizar periféricos USB sin coste alguno entre tu salón y PCs gaming remotos con Sunshine/Moonlight o el cliente Windows de USBAnywhere.
 
 ---
+
+## Emparejamiento seguro v1 (sin publicar)
+
+[Guía, límites y pruebas](docs/secure-pairing.md) · [Cliente de Windows](https://github.com/Syntax-Read3r/USBAnywhere)
+
+En Android 10 o posterior, activa **Ajustes → Solo seguro**. Compara los 64 dígitos de ambas huellas SHA-256. Aprueba el PC en el teléfono y el teléfono en el perfil seguro de Windows 11 x64. Concede el permiso USB, selecciona un dispositivo en **Servidor** e inicia el servicio. Introduce la dirección IPv4 del teléfono en Windows y activa la reconexión automática. Toca la YubiKey física cuando se te solicite.
+
+Este modo exige TLS 1.3 mutuo en el puerto TCP 3243. El modo clásico, el código de seis dígitos, el descubrimiento y Sunshine funcionan por separado y sin cifrado en la aplicación. **Revocar PC** desconecta la sesión y borra la selección USB. Si cambia una clave o falla la verificación, comprueba el reloj y vuelve a comparar y aprobar ambas huellas. El modo clásico requiere desactivar Solo seguro y confirmar el aviso.
 
 ## ⚔️ ¿Por qué elegir USBAnywhere frente a VirtualHere?
 
@@ -126,8 +132,7 @@ flowchart LR
 - **Detección Nativa de Tailscale y WireGuard**:
   - Detección automática de rangos CGNAT (`100.64.0.0/10`) y adaptadores VPN.
   - Generador de tokens compactos (`UA1:...`) y renderizador de códigos QR Cyber 25x25 directamente en Jetpack Compose sin librerías externas.
-- **Conexión Directa WAN Mesh & TLS 1.3**:
-  - Negociación USB/IP estándar compatible con el borrador RFC sobre túneles seguros (Tailscale/WireGuard) sin fricción de PIN.
+- Una VPN puede proteger el tráfico clásico entre sus nodos. Los tokens y códigos QR clásicos no cifran el transporte.
 - **Puente de Audio USB UAC2 & Micrófono**:
   - Puente estéreo PCM a 48 kHz / 16 bits con latencia seleccionable: **2ms** (Esports en LAN), **4ms** (Wi-Fi), **8ms** (Internet WAN).
 
@@ -200,7 +205,7 @@ La interfaz de usuario está desarrollada íntegramente en **Jetpack Compose Mat
 - 🩺 **Exportación de Logs de Diagnóstico en 1 Clic (`AndroidDiagnosticsExporter`, `SettingsTab`)** - Genera y comparte un `.zip` (`summary.txt`, `app_logs.txt`, `logcat.txt` del PID e inventario USB) vía `FileProvider`, o copia el resumen al portapapeles en Android TV / Meta Quest.
 
 ## 🆕 Novedades en v3.5.0
-- 🔐 **Emparejamiento 6 dígitos y Tokens `UA2:` (`WanMeshCard`, `PairingCodeManager`, `TlsSocketFactoryHelper`)** - Códigos efímeros de 6 dígitos (TTL 5 min, bloqueo tras 5 fallos), `BindAddress`, comando `PAIR` y pinning TLS SHA-256.
+- El emparejamiento clásico de seis dígitos y los tokens `UA2:` admiten el comando `PAIR`. No autentican el tráfico USB/IP.
 - 🎮 **Handoff Multi-Streaming y Política por Dispositivo** - Soporte con badge en vivo para **Sunshine, Apollo, Vibeshine, Vibepollo, Parsec y Steam Remote Play**, más selector por dispositivo (`Local` / `Stream Only` / `Always PC`).
 - ⬆️ **Actualizador en 1 Clic con SHA-256 y Nuevo Icono Adaptativo**.
 

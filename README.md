@@ -23,13 +23,19 @@
 [![UI](https://img.shields.io/badge/UI-Jetpack%20Compose%20Material%203-purple.svg)](https://developer.android.com/jetpack/compose)
 [![Protocol](https://img.shields.io/badge/Protocol-USB%2FIP%20(RFC%20Draft)-orange.svg)](https://docs.kernel.org/usb/usbip_protocol.html)
 [![License](https://img.shields.io/badge/License-GPL--3.0-red.svg)](LICENSE)
-[![Quality Gate](https://img.shields.io/badge/Tests-58%2F58%20Passing-brightgreen.svg)]()
-[![Footprint](https://img.shields.io/badge/APK%20Size-2.07%20MB%20(90%25%20Shrunk)-success.svg)]()
 
 > **Why settle for a 1-device free limit or pay $49.00 per server?**  
 > **USBAnywhere Android** is the definitive open-source USB-over-IP engine for Android phones, tablets, and **Android TV / Google TV (Nvidia Shield)**. It seamlessly integrates into the **USBAnywhere Suite**, enabling zero-cost, multi-device USB tunneling between your living room TV and remote gaming PCs running Sunshine/Moonlight or the USBAnywhere Windows Client.
 
 ---
+
+## Secure Pairing v1 (unreleased)
+
+[Setup, security boundaries and verification](docs/secure-pairing.md) · [Windows companion](https://github.com/Syntax-Read3r/USBAnywhere)
+
+On Android 10+ choose **Settings → Secure only**. Compare both full SHA-256 fingerprints, approve the PC on the phone and approve the phone in the Windows 11 x64 secure profile. Grant Android USB permission, select one device under **Server**, then start sharing. Supply the phone’s Wi-Fi IPv4 address manually on Windows. A YubiKey stays beside you for physical touch. **Revoke PC** disconnects the session and clears USB selection.
+
+Secure only requires mutual TLS 1.3 on TCP 3243. Legacy USB/IP, six-digit pairing, discovery and Sunshine handoff are separate and unencrypted within this app. The legacy setup instructions below apply only with Secure only disabled.
 
 ## ⚔️ Why Choose USBAnywhere Over VirtualHere?
 
@@ -126,8 +132,7 @@ flowchart LR
 - **Tailscale & WireGuard Native Discovery**:
   - Automatically identifies CGNAT (`100.64.0.0/10`) and VPN interfaces.
   - Generates compact pairing tokens (`UA1:...`) and renders dynamic Cyber QR codes natively on Compose Canvas without heavy third-party libraries.
-- **Friction-Free WAN Mesh & TLS 1.3**:
-  - Direct RFC-compliant USB/IP protocol negotiation over encrypted VPN tunnels (Tailscale/WireGuard) with zero PIN friction.
+- A VPN can protect legacy USB/IP between VPN peers. The legacy token and QR code provide no transport encryption.
 - **UAC2 Audio & Headset Microphone Bridge**:
   - 48 kHz / 16-bit PCM stereo bridge with user-selectable buffer profiles: **2ms** (Esports local), **4ms** (Wi-Fi), **8ms** (WAN).
 
@@ -241,7 +246,7 @@ app/src/main/
 - 🩺 **1-Click Diagnostic Log Export & Clipboard Summary (`AndroidDiagnosticsExporter`, `SettingsTab`)** - Export a `.zip` bundle (`summary.txt`, `app_logs.txt`, own-PID `logcat.txt`, attached USB devices) via `FileProvider` or copy the summary straight to the clipboard on Android TV / Meta Quest.
 
 ## 🆕 What's New in v3.5.0
-- 🔐 **Zero-Config 6-Digit Pairing & `UA2:` Tokens (`WanMeshCard`, `PairingCodeManager`, `TlsSocketFactoryHelper`)** - Ephemeral 6-digit pairing codes (5-min TTL, 5-attempt lockout), `BindAddress` scoping, `PAIR` control command, and SHA-256 TLS certificate pinning.
+- Legacy six-digit pairing and `UA2:` tokens support the `PAIR` command. They do not authenticate USB/IP traffic.
 - 🎮 **Multi-Provider Streaming Handoff & Per-Device Policy (`SunshineHandoffManager`, `ServerTab`)** - Supports **Sunshine, Apollo, Vibeshine, Vibepollo, Parsec, and Steam Remote Play** with live provider badges and per-device `Local` / `Stream Only` / `Always PC` toggles.
 - ⬆️ **One-Click SHA-256 GitHub Releases Updater & New 8-Layer Adaptive Icon**.
 

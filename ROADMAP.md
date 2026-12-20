@@ -31,7 +31,7 @@ flowchart TD
 
     subgraph "Phase 3: WAN & Hardened Networking (Completed ✓)"
         C1["Tailscale / WireGuard WAN Zero-Config<br><i>(CGNAT 100.64.0.0/10 & Cyber QR Token)</i>"]
-        C2["Friction-Free Direct USB/IP & TLS 1.3<br><i>(RFC-Compliant Wire Protocol)</i>"]
+        C2["Legacy direct USB/IP<br><i>(RFC-Compliant Wire Protocol)</i>"]
         C3["UAC2 USB Audio & Headset Mic Bridge<br><i>(48kHz/16-bit PCM + 2ms/4ms/8ms Buffer)</i>"]
     end
 
@@ -91,12 +91,12 @@ flowchart TD
 
 - [x] **3.1. Tailscale & WireGuard Native Discovery**:
   - `WanInterfaceDetector`: Active network scan identifying Tailscale CGNAT (`100.64.0.0/10`), WireGuard (`wg0`, `tun*`), and mesh VPN tunnels.
-  - `WanPairingToken`: Compact URI serialization (`UA1:...` / `UA2:...` base64 token) packaging host IP, port, 6-digit pairing code, and pinned TLS certificate fingerprint.
+  - `WanPairingToken`: Compact URI serialization (`UA1:...` / `UA2:...` base64 token) packaging host IP, port, 6-digit pairing code, and optional metadata. Legacy Android tokens contain no approved TLS identity.
   - `CyberQrGenerator`: Zero-bloat deterministic QR 25x25 matrix renderer running natively on Compose Canvas without external dependencies (~3MB APK saving).
-- [x] **3.2. Direct RFC-Compliant Wire Protocol & TLS 1.3**:
+- [x] **3.2. Direct USB/IP Wire Protocol**:
   - Clean standard USB/IP binary protocol negotiation (RFC draft) without proprietary PIN barriers for plug-and-play client compatibility.
   - Seamless handling of DEVLIST and IMPORT commands across standard Linux, Windows, and Android clients.
-  - TlsSocketFactoryHelper: TLS 1.3 / 1.2 encrypted wrapper for raw TCP USB/IP communication over untrusted public WAN.
+  - Direct USB/IP is plaintext. See [Secure Pairing v1](docs/secure-pairing.md) for the separate, opt-in TLS 1.3 server under development.
 - [x] **3.3. UAC2 Virtual Audio & Microphone Bridge**:
   - `UsbAudioProfile` & `UsbAudioBridge`: USB Audio Class 1.0/2.0 detection and high-fidelity 48 kHz / 16-bit PCM stereo pipeline.
   - Ultra low-latency jitter buffering with user-selectable profiles: **2ms** (Esports local mesh), **4ms** (Standard Wi-Fi), and **8ms** (Public Internet WAN).
@@ -139,7 +139,7 @@ flowchart TD
 
 ## 🟢 Phase 6: Zero-Trust Pairing, Multi-Provider Streaming Handoff & 1-Click Updater (`v3.5.0`)
 
-- [x] **`UA2:` 6-Digit Pairing Token & QR (`WanMeshCard`)**: Generates a 6-digit pairing code, `UA2:` QR matrix, and pinned TLS 1.3 certificate fingerprint with one-tap code regeneration in `SettingsTab.kt`.
+- [x] **`UA2:` 6-Digit Pairing Token & QR (`WanMeshCard`)**: Generates a legacy 6-digit pairing code and `UA2:` QR matrix with one-tap code regeneration in `SettingsTab.kt`.
 - [x] **Multi-Provider Streaming Handoff & Per-Device Policy**: Recognizes `Apollo`, `Vibepollo`, `Vibeshine`, `Sunshine`, `Parsec`, and `Steam Remote Play` with a live provider pill badge (`SunshineHandoffCard` in `GamepadTesterTab.kt`) and per-device `DeviceHandoffPolicy` selector (`Local` / `Stream Only` / `Always PC`) persisted in `AppPreferences.kt`.
 - [x] **Network `BindAddress` Scoping**: Configurable bind address for USB/IP (`3240`) and webhook (`3242`) listeners.
 - [x] **1-Click GitHub Releases Updater (`AppUpdateChecker.kt`)**: Checks latest GitHub Releases and verifies `SHA256SUMS.txt` integrity before installing, preserving user settings.

@@ -13,7 +13,8 @@
 ## Modelo de Seguridad
 - **Componentes No Intrusivos**: `BootCompletedReceiver` y `UsbAttachedReceiver` están desactivados por defecto y solo se activan si el usuario lo elige.
 - **Mediación OTG sin Root**: Usa los permisos estándar de espacio de usuario de Android `UsbManager` (con control en tiempo de ejecución de `horizonos.permission.USB_CAMERA` en Meta Quest / Horizon OS y de `CAMERA` en Android 10+ para dispositivos UVC `USB_CLASS_VIDEO`).
-- **Validación de `busId` en el Plano de Control y Bloqueo de Emparejamiento (`v3.5.0`)**: `UsbIpServerService` aplica una validación estricta del formato de `busId` (`^\d+-[\d.]+$`) en `BIND`/`UNBIND`, bloqueo de 5 minutos de TTL / 5 intentos en los códigos `PAIR` de 6 dígitos y TLS con certificado fijado.
+- [Emparejamiento seguro v1](docs/secure-pairing.md) exige TLS 1.3, aprobación mutua de certificados y permiso USB local. El PC aprobado obtiene acceso al dispositivo como si estuviera conectado físicamente.
+- **Validación de `busId` en el Plano de Control y Bloqueo de Emparejamiento (`v3.5.0`)**: `UsbIpServerService` aplica una validación estricta del formato de `busId` (`^\d+-[\d.]+$`) en `BIND`/`UNBIND`, bloqueo de 5 minutos de TTL / 5 intentos en los códigos `PAIR` de 6 dígitos. El control clásico y USB/IP se transmiten sin cifrar. El código QR no protege el transporte.
 - **Endurecimiento del Webhook de Sunshine (`v3.4.0+`)**: `SunshineHandoffServer` impone límites estrictos al tamaño de las cabeceras HTTP y autenticación opcional por token (`X-USBAnywhere-Token` / `Authorization: Bearer`) en el puerto `3242`.
 - **Copia de Seguridad Desactivada / Endurecida**: Las preferencias sensibles en tiempo de ejecución se excluyen de la copia de seguridad en la nube.
 
